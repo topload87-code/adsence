@@ -1,0 +1,43 @@
+from django.urls import path
+
+from config import admin_api
+from apps.tickets.views import TicketAttachmentDownloadView
+
+urlpatterns = [
+    path('admin/ticket-attachments/<uuid:attachment_id>/download/', TicketAttachmentDownloadView.as_view(), name='admin-ticket-attachment-download'),
+    path('admin/dashboard/', admin_api.AdminDashboardView.as_view(), name='admin-dashboard'),
+    path('admin/coupons/', admin_api.AdminCouponListCreateView.as_view(), name='admin-coupon-list-create'),
+    path('admin/plan-grants/', admin_api.AdminPlanGrantListCreateView.as_view(), name='admin-plan-grant-list-create'),
+    path('admin/plan-grants/<uuid:grant_id>/revoke/', admin_api.AdminPlanGrantRevokeView.as_view(), name='admin-plan-grant-revoke'),
+    path('admin/plans/<uuid:plan_id>/price/', admin_api.AdminPlanPriceVersionView.as_view(), name='admin-plan-price-version'),
+    path('admin/roles/', admin_api.AdminRoleListCreateView.as_view(), name='admin-role-list-create'),
+    path('admin/roles/<int:role_id>/', admin_api.AdminRoleDetailView.as_view(), name='admin-role-detail'),
+    path('admin/users/', admin_api.AdminUserListView.as_view(), name='admin-user-list'),
+    path('admin/financial/users/', admin_api.AdminFinancialUserSearchView.as_view(), name='admin-financial-user-search'),
+    path('admin/financial/users/<uuid:user_id>/transactions/', admin_api.AdminUserTransactionListView.as_view(), name='admin-financial-user-transactions'),
+    path('admin/users/<uuid:user_id>/wallets/', admin_api.AdminUserWalletListView.as_view(), name='admin-user-wallet-list'),
+    path('admin/users/<uuid:user_id>/', admin_api.AdminUserDetailView.as_view(), name='admin-user-detail'),
+    path('admin/wallet-transactions/', admin_api.AdminWalletTransactionCreateView.as_view(), name='admin-wallet-transaction-create'),
+    path('admin/users/<uuid:user_id>/roles/<int:role_id>/', admin_api.AdminUserRoleView.as_view(), name='admin-user-role'),
+    path('admin/business-rules/', admin_api.AdminRuleListCreateView.as_view(), name='admin-business-rule-list-create'),
+    path('admin/audit-events/', admin_api.AdminAuditEventListView.as_view(), name='admin-audit-event-list'),
+    path('admin/withdrawals/', admin_api.AdminWithdrawalListView.as_view(), name='admin-withdrawal-list'),
+    path('admin/withdrawals/<uuid:withdrawal_id>/review/', admin_api.AdminWithdrawalReviewView.as_view(), name='admin-withdrawal-review'),
+    path('admin/withdrawals/<uuid:withdrawal_id>/mark-paid/', admin_api.AdminWithdrawalPaidView.as_view(), name='admin-withdrawal-mark-paid'),
+    path('admin/deposits/', admin_api.AdminDepositListView.as_view(), name='admin-deposit-list'),
+    path('admin/deposits/<uuid:deposit_id>/review/', admin_api.AdminDepositReviewView.as_view(), name='admin-deposit-review'),
+    path('admin/ptc/review-queue/', admin_api.AdminCustomerAdvertisementListView.as_view(), name='admin-ptc-review-queue'),
+    path('admin/ptc/advertisements/<uuid:ad_id>/review/', admin_api.AdminAdvertisementReviewView.as_view(), name='admin-ptc-ad-review'),
+    path('admin/ptc/advertisements/<uuid:ad_id>/status/', admin_api.AdminPlatformAdvertisementStatusView.as_view(), name='admin-platform-ptc-ad-status'),
+    path('admin/ptc/advertisements/', admin_api.AdminPlatformAdvertisementListCreateView.as_view(), name='admin-platform-ptc-ad-list-create'),
+    path('admin/ptc/financial-summary/', admin_api.AdminPtcFinancialSummaryView.as_view(), name='admin-ptc-financial-summary'),
+    path('admin/commissions/', admin_api.AdminCommissionListView.as_view(), name='admin-commission-list'),
+    path('admin/commissions/<uuid:commission_id>/approve/', admin_api.AdminCommissionApproveView.as_view(), name='admin-commission-approve'),
+    path('admin/commissions/<uuid:commission_id>/pay/', admin_api.AdminCommissionPayView.as_view(), name='admin-commission-pay'),
+    path('admin/tickets/', admin_api.AdminTicketListView.as_view(), name='admin-ticket-list'),
+    path('admin/tickets/<uuid:ticket_id>/', admin_api.AdminTicketDetailView.as_view(), name='admin-ticket-detail'),
+    path('admin/tickets/<uuid:ticket_id>/messages/', admin_api.AdminTicketReplyView.as_view(), name='admin-ticket-reply'),
+    path('admin/contact-messages/', admin_api.AdminContactListView.as_view(), name='admin-contact-list'),
+    path('admin/blog/posts/', admin_api.AdminBlogPostCreateView.as_view(), name='admin-blog-post-create'),
+    path('admin/policies/', admin_api.AdminPolicyRevisionCreateView.as_view(), name='admin-policy-revision-create'),
+]

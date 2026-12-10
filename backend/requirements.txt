@@ -1,0 +1,17 @@
+Django>=5.2,<5.3
+djangorestframework>=3.16,<3.17
+django-filter>=25,<26
+drf-spectacular>=0.28,<0.29
+django-cors-headers>=4.7,<5
+django-axes>=7,<9
+dj-database-url>=2.3,<3
+psycopg[binary]>=3.2,<4
+cryptography>=44,<47
+pyotp>=2.9,<3
+Pillow>=11,<13
+google-auth>=2.40,<3
+python-dotenv>=1.1,<2
+redis>=5,<7
+whitenoise>=6.9,<7
+pytest>=8.3,<9
+pytest-django>=4.11,<5

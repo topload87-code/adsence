@@ -1,0 +1,1837 @@
+{
+  "audit": {
+    "workspaceSubdirectory": "site_k",
+    "recursiveScan": true,
+    "routes": 26,
+    "routeMatchedH2dFiles": 26,
+    "totalH2dFiles": 27,
+    "processableH2dFiles": 0,
+    "unparsedH2dFiles": 27,
+    "h2dAssessment": "Non-text binary files; observed prefixes do not match JSON, HTML, or ZIP signatures. No compatible parser was available, so content was not decoded. Not classified as corrupt.",
+    "referenceScreenshotCount": 130,
+    "referencePagesWithCompleteFiveSizes": 26,
+    "referenceImageIntegrity": "All 143 PNG-format files (130 screenshots and 13 shared images, including one .com-suffixed PNG) passed Pillow image verification.",
+    "viewportLabels": "Filenames use CSS viewport labels 390w, 768w, 1024w, 1440w, 1920w. Actual raster widths are 488, 960, 1280, 1800, 2400 pixels respectively. Heights are full-page screenshot heights and vary by page.",
+    "sharedImages": 13,
+    "fontsFound": 0,
+    "routeToH2dMapping": "Each route key maps to the root-level site_k/<key>.h2d file; each route also has a same-key screenshot directory.",
+    "duplicateH2d": "The root-level and companion-directory root.user.change-password.h2d files have identical SHA-256 hashes."
+  },
+  "pages": [
+    {
+      "key": "root",
+      "url": "/",
+      "h2d": {
+        "path": "site_k/root.h2d",
+        "exists": true,
+        "processability": "not parsed; unsupported binary container",
+        "sizeBytes": 1647330
+      },
+      "companionDirectory": "site_k/root",
+      "duplicateH2d": null,
+      "referenceScreenshots": [
+        {
+          "path": "site_k/root/adsenze_net_390w_default.png",
+          "viewportLabelCssWidth": 390,
+          "actualPixels": {
+            "width": 488,
+            "height": 13310
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root/adsenze_net_768w_default.png",
+          "viewportLabelCssWidth": 768,
+          "actualPixels": {
+            "width": 960,
+            "height": 10513
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root/adsenze_net_1024w_default.png",
+          "viewportLabelCssWidth": 1024,
+          "actualPixels": {
+            "width": 1280,
+            "height": 9340
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root/adsenze_net_1440w_default.png",
+          "viewportLabelCssWidth": 1440,
+          "actualPixels": {
+            "width": 1800,
+            "height": 8721
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root/adsenze_net_1920w_default.png",
+          "viewportLabelCssWidth": 1920,
+          "actualPixels": {
+            "width": 2400,
+            "height": 8779
+          },
+          "integrity": "valid PNG"
+        }
+      ],
+      "pageAssets": [
+        "site_k/images/fooderLogo.png",
+        "site_k/images/bosch.png",
+        "site_k/images/cucci.png",
+        "site_k/images/monday.png",
+        "site_k/images/nestel.png",
+        "site_k/images/nvidia.png",
+        "site_k/images/the new hork nimes.png",
+        "site_k/images/webflow.png",
+        "site_k/images/wix.png",
+        "site_k/images/humans.png"
+      ]
+    },
+    {
+      "key": "root.about",
+      "url": "/about",
+      "h2d": {
+        "path": "site_k/root.about.h2d",
+        "exists": true,
+        "processability": "not parsed; unsupported binary container",
+        "sizeBytes": 722005
+      },
+      "companionDirectory": "site_k/root.about",
+      "duplicateH2d": null,
+      "referenceScreenshots": [
+        {
+          "path": "site_k/root.about/adsenze_net_about_390w_default.png",
+          "viewportLabelCssWidth": 390,
+          "actualPixels": {
+            "width": 488,
+            "height": 4373
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.about/adsenze_net_about_768w_default.png",
+          "viewportLabelCssWidth": 768,
+          "actualPixels": {
+            "width": 960,
+            "height": 3573
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.about/adsenze_net_about_1024w_default.png",
+          "viewportLabelCssWidth": 1024,
+          "actualPixels": {
+            "width": 1280,
+            "height": 3960
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.about/adsenze_net_about_1440w_default.png",
+          "viewportLabelCssWidth": 1440,
+          "actualPixels": {
+            "width": 1800,
+            "height": 3605
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.about/adsenze_net_about_1920w_default.png",
+          "viewportLabelCssWidth": 1920,
+          "actualPixels": {
+            "width": 2400,
+            "height": 3605
+          },
+          "integrity": "valid PNG"
+        }
+      ],
+      "pageAssets": [
+        "site_k/images/fooderLogo.png"
+      ]
+    },
+    {
+      "key": "root.blog",
+      "url": "/blog",
+      "h2d": {
+        "path": "site_k/root.blog.h2d",
+        "exists": true,
+        "processability": "not parsed; unsupported binary container",
+        "sizeBytes": 1323841
+      },
+      "companionDirectory": "site_k/root.blog",
+      "duplicateH2d": null,
+      "referenceScreenshots": [
+        {
+          "path": "site_k/root.blog/adsenze_net_blog_390w_default.png",
+          "viewportLabelCssWidth": 390,
+          "actualPixels": {
+            "width": 488,
+            "height": 5511
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.blog/adsenze_net_blog_768w_default.png",
+          "viewportLabelCssWidth": 768,
+          "actualPixels": {
+            "width": 960,
+            "height": 3158
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.blog/adsenze_net_blog_1024w_default.png",
+          "viewportLabelCssWidth": 1024,
+          "actualPixels": {
+            "width": 1280,
+            "height": 2509
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.blog/adsenze_net_blog_1440w_default.png",
+          "viewportLabelCssWidth": 1440,
+          "actualPixels": {
+            "width": 1800,
+            "height": 2545
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.blog/adsenze_net_blog_1920w_default.png",
+          "viewportLabelCssWidth": 1920,
+          "actualPixels": {
+            "width": 2400,
+            "height": 2545
+          },
+          "integrity": "valid PNG"
+        }
+      ],
+      "pageAssets": [
+        "site_k/images/fooderLogo.png"
+      ]
+    },
+    {
+      "key": "root.contact",
+      "url": "/contact",
+      "h2d": {
+        "path": "site_k/root.contact.h2d",
+        "exists": true,
+        "processability": "not parsed; unsupported binary container",
+        "sizeBytes": 443545
+      },
+      "companionDirectory": "site_k/root.contact",
+      "duplicateH2d": null,
+      "referenceScreenshots": [
+        {
+          "path": "site_k/root.contact/adsenze_net_contact_390w_default.png",
+          "viewportLabelCssWidth": 390,
+          "actualPixels": {
+            "width": 488,
+            "height": 2665
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.contact/adsenze_net_contact_768w_default.png",
+          "viewportLabelCssWidth": 768,
+          "actualPixels": {
+            "width": 960,
+            "height": 2211
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.contact/adsenze_net_contact_1024w_default.png",
+          "viewportLabelCssWidth": 1024,
+          "actualPixels": {
+            "width": 1280,
+            "height": 1900
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.contact/adsenze_net_contact_1440w_default.png",
+          "viewportLabelCssWidth": 1440,
+          "actualPixels": {
+            "width": 1800,
+            "height": 1800
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.contact/adsenze_net_contact_1920w_default.png",
+          "viewportLabelCssWidth": 1920,
+          "actualPixels": {
+            "width": 2400,
+            "height": 1800
+          },
+          "integrity": "valid PNG"
+        }
+      ],
+      "pageAssets": [
+        "site_k/images/fooderLogo.png"
+      ]
+    },
+    {
+      "key": "root.plans",
+      "url": "/plans",
+      "h2d": {
+        "path": "site_k/root.plans.h2d",
+        "exists": true,
+        "processability": "not parsed; unsupported binary container",
+        "sizeBytes": 514017
+      },
+      "companionDirectory": "site_k/root.plans",
+      "duplicateH2d": null,
+      "referenceScreenshots": [
+        {
+          "path": "site_k/root.plans/adsenze_net_plans_390w_default.png",
+          "viewportLabelCssWidth": 390,
+          "actualPixels": {
+            "width": 488,
+            "height": 4398
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.plans/adsenze_net_plans_768w_default.png",
+          "viewportLabelCssWidth": 768,
+          "actualPixels": {
+            "width": 960,
+            "height": 3770
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.plans/adsenze_net_plans_1024w_default.png",
+          "viewportLabelCssWidth": 1024,
+          "actualPixels": {
+            "width": 1280,
+            "height": 3149
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.plans/adsenze_net_plans_1440w_default.png",
+          "viewportLabelCssWidth": 1440,
+          "actualPixels": {
+            "width": 1800,
+            "height": 3088
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.plans/adsenze_net_plans_1920w_default.png",
+          "viewportLabelCssWidth": 1920,
+          "actualPixels": {
+            "width": 2400,
+            "height": 3088
+          },
+          "integrity": "valid PNG"
+        }
+      ],
+      "pageAssets": [
+        "site_k/images/fooderLogo.png"
+      ]
+    },
+    {
+      "key": "root.policy.payment-policy",
+      "url": "/policy/payment-policy",
+      "h2d": {
+        "path": "site_k/root.policy.payment-policy.h2d",
+        "exists": true,
+        "processability": "not parsed; unsupported binary container",
+        "sizeBytes": 442022
+      },
+      "companionDirectory": "site_k/root.policy.payment-policy",
+      "duplicateH2d": null,
+      "referenceScreenshots": [
+        {
+          "path": "site_k/root.policy.payment-policy/adsenze_net_policy_payment-policy_390w_default.png",
+          "viewportLabelCssWidth": 390,
+          "actualPixels": {
+            "width": 488,
+            "height": 4099
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.policy.payment-policy/adsenze_net_policy_payment-policy_768w_default.png",
+          "viewportLabelCssWidth": 768,
+          "actualPixels": {
+            "width": 960,
+            "height": 2825
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.policy.payment-policy/adsenze_net_policy_payment-policy_1024w_default.png",
+          "viewportLabelCssWidth": 1024,
+          "actualPixels": {
+            "width": 1280,
+            "height": 2591
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.policy.payment-policy/adsenze_net_policy_payment-policy_1440w_default.png",
+          "viewportLabelCssWidth": 1440,
+          "actualPixels": {
+            "width": 1800,
+            "height": 2268
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.policy.payment-policy/adsenze_net_policy_payment-policy_1920w_default.png",
+          "viewportLabelCssWidth": 1920,
+          "actualPixels": {
+            "width": 2400,
+            "height": 2273
+          },
+          "integrity": "valid PNG"
+        }
+      ],
+      "pageAssets": [
+        "site_k/images/fooderLogo.png"
+      ]
+    },
+    {
+      "key": "root.policy.privacy-policy",
+      "url": "/policy/privacy-policy",
+      "h2d": {
+        "path": "site_k/root.policy.privacy-policy.h2d",
+        "exists": true,
+        "processability": "not parsed; unsupported binary container",
+        "sizeBytes": 442005
+      },
+      "companionDirectory": "site_k/root.policy.privacy-policy",
+      "duplicateH2d": null,
+      "referenceScreenshots": [
+        {
+          "path": "site_k/root.policy.privacy-policy/adsenze_net_policy_privacy-policy_390w_default.png",
+          "viewportLabelCssWidth": 390,
+          "actualPixels": {
+            "width": 488,
+            "height": 4099
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.policy.privacy-policy/adsenze_net_policy_privacy-policy_768w_default.png",
+          "viewportLabelCssWidth": 768,
+          "actualPixels": {
+            "width": 960,
+            "height": 2825
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.policy.privacy-policy/adsenze_net_policy_privacy-policy_1024w_default.png",
+          "viewportLabelCssWidth": 1024,
+          "actualPixels": {
+            "width": 1280,
+            "height": 2591
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.policy.privacy-policy/adsenze_net_policy_privacy-policy_1440w_default.png",
+          "viewportLabelCssWidth": 1440,
+          "actualPixels": {
+            "width": 1800,
+            "height": 2268
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.policy.privacy-policy/adsenze_net_policy_privacy-policy_1920w_default.png",
+          "viewportLabelCssWidth": 1920,
+          "actualPixels": {
+            "width": 2400,
+            "height": 2273
+          },
+          "integrity": "valid PNG"
+        }
+      ],
+      "pageAssets": [
+        "site_k/images/fooderLogo.png"
+      ]
+    },
+    {
+      "key": "root.policy.support-policy",
+      "url": "/policy/support-policy",
+      "h2d": {
+        "path": "site_k/root.policy.support-policy.h2d",
+        "exists": true,
+        "processability": "not parsed; unsupported binary container",
+        "sizeBytes": 442028
+      },
+      "companionDirectory": "site_k/root.policy.support-policy",
+      "duplicateH2d": null,
+      "referenceScreenshots": [
+        {
+          "path": "site_k/root.policy.support-policy/adsenze_net_policy_support-policy_390w_default.png",
+          "viewportLabelCssWidth": 390,
+          "actualPixels": {
+            "width": 488,
+            "height": 4099
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.policy.support-policy/adsenze_net_policy_support-policy_768w_default.png",
+          "viewportLabelCssWidth": 768,
+          "actualPixels": {
+            "width": 960,
+            "height": 2825
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.policy.support-policy/adsenze_net_policy_support-policy_1024w_default.png",
+          "viewportLabelCssWidth": 1024,
+          "actualPixels": {
+            "width": 1280,
+            "height": 2591
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.policy.support-policy/adsenze_net_policy_support-policy_1440w_default.png",
+          "viewportLabelCssWidth": 1440,
+          "actualPixels": {
+            "width": 1800,
+            "height": 2268
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.policy.support-policy/adsenze_net_policy_support-policy_1920w_default.png",
+          "viewportLabelCssWidth": 1920,
+          "actualPixels": {
+            "width": 2400,
+            "height": 2273
+          },
+          "integrity": "valid PNG"
+        }
+      ],
+      "pageAssets": [
+        "site_k/images/fooderLogo.png"
+      ]
+    },
+    {
+      "key": "root.ticket",
+      "url": "/ticket",
+      "h2d": {
+        "path": "site_k/root.ticket.h2d",
+        "exists": true,
+        "processability": "not parsed; unsupported binary container",
+        "sizeBytes": 390551
+      },
+      "companionDirectory": "site_k/root.ticket",
+      "duplicateH2d": null,
+      "referenceScreenshots": [
+        {
+          "path": "site_k/root.ticket/adsenze_net_ticket_390w_default.png",
+          "viewportLabelCssWidth": 390,
+          "actualPixels": {
+            "width": 488,
+            "height": 1105
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.ticket/adsenze_net_ticket_768w_default.png",
+          "viewportLabelCssWidth": 768,
+          "actualPixels": {
+            "width": 960,
+            "height": 2005
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.ticket/adsenze_net_ticket_1024w_default.png",
+          "viewportLabelCssWidth": 1024,
+          "actualPixels": {
+            "width": 1280,
+            "height": 885
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.ticket/adsenze_net_ticket_1440w_default.png",
+          "viewportLabelCssWidth": 1440,
+          "actualPixels": {
+            "width": 1800,
+            "height": 1213
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.ticket/adsenze_net_ticket_1920w_default.png",
+          "viewportLabelCssWidth": 1920,
+          "actualPixels": {
+            "width": 2400,
+            "height": 1588
+          },
+          "integrity": "valid PNG"
+        }
+      ],
+      "pageAssets": [
+        "site_k/images/fooderLogo.png"
+      ]
+    },
+    {
+      "key": "root.ticket.new",
+      "url": "/ticket/new",
+      "h2d": {
+        "path": "site_k/root.ticket.new.h2d",
+        "exists": true,
+        "processability": "not parsed; unsupported binary container",
+        "sizeBytes": 402750
+      },
+      "companionDirectory": "site_k/root.ticket.new",
+      "duplicateH2d": null,
+      "referenceScreenshots": [
+        {
+          "path": "site_k/root.ticket.new/adsenze_net_ticket_new_390w_default.png",
+          "viewportLabelCssWidth": 390,
+          "actualPixels": {
+            "width": 488,
+            "height": 1149
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.ticket.new/adsenze_net_ticket_new_768w_default.png",
+          "viewportLabelCssWidth": 768,
+          "actualPixels": {
+            "width": 960,
+            "height": 2005
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.ticket.new/adsenze_net_ticket_new_1024w_default.png",
+          "viewportLabelCssWidth": 1024,
+          "actualPixels": {
+            "width": 1280,
+            "height": 915
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.ticket.new/adsenze_net_ticket_new_1440w_default.png",
+          "viewportLabelCssWidth": 1440,
+          "actualPixels": {
+            "width": 1800,
+            "height": 1213
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.ticket.new/adsenze_net_ticket_new_1920w_default.png",
+          "viewportLabelCssWidth": 1920,
+          "actualPixels": {
+            "width": 2400,
+            "height": 1588
+          },
+          "integrity": "valid PNG"
+        }
+      ],
+      "pageAssets": [
+        "site_k/images/fooderLogo.png"
+      ]
+    },
+    {
+      "key": "root.user.change-password",
+      "url": "/user/change-password",
+      "h2d": {
+        "path": "site_k/root.user.change-password.h2d",
+        "exists": true,
+        "processability": "not parsed; unsupported binary container",
+        "sizeBytes": 389698
+      },
+      "companionDirectory": "site_k/root.user.change-password",
+      "duplicateH2d": "site_k/root.user.change-password/root.user.change-password.h2d",
+      "referenceScreenshots": [
+        {
+          "path": "site_k/root.user.change-password/adsenze_net_user_change-password_390w_default.png",
+          "viewportLabelCssWidth": 390,
+          "actualPixels": {
+            "width": 488,
+            "height": 1105
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.user.change-password/adsenze_net_user_change-password_768w_default.png",
+          "viewportLabelCssWidth": 768,
+          "actualPixels": {
+            "width": 960,
+            "height": 2005
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.user.change-password/adsenze_net_user_change-password_1024w_default.png",
+          "viewportLabelCssWidth": 1024,
+          "actualPixels": {
+            "width": 1280,
+            "height": 885
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.user.change-password/adsenze_net_user_change-password_1440w_default.png",
+          "viewportLabelCssWidth": 1440,
+          "actualPixels": {
+            "width": 1800,
+            "height": 1213
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.user.change-password/adsenze_net_user_change-password_1920w_default.png",
+          "viewportLabelCssWidth": 1920,
+          "actualPixels": {
+            "width": 2400,
+            "height": 1588
+          },
+          "integrity": "valid PNG"
+        }
+      ],
+      "pageAssets": [
+        "site_k/images/fooderLogo.png"
+      ]
+    },
+    {
+      "key": "root.user.commissions",
+      "url": "/user/commissions",
+      "h2d": {
+        "path": "site_k/root.user.commissions.h2d",
+        "exists": true,
+        "processability": "not parsed; unsupported binary container",
+        "sizeBytes": 399107
+      },
+      "companionDirectory": "site_k/root.user.commissions",
+      "duplicateH2d": null,
+      "referenceScreenshots": [
+        {
+          "path": "site_k/root.user.commissions/adsenze_net_user_commissions_390w_default.png",
+          "viewportLabelCssWidth": 390,
+          "actualPixels": {
+            "width": 488,
+            "height": 1105
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.user.commissions/adsenze_net_user_commissions_768w_default.png",
+          "viewportLabelCssWidth": 768,
+          "actualPixels": {
+            "width": 960,
+            "height": 2005
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.user.commissions/adsenze_net_user_commissions_1024w_default.png",
+          "viewportLabelCssWidth": 1024,
+          "actualPixels": {
+            "width": 1280,
+            "height": 885
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.user.commissions/adsenze_net_user_commissions_1440w_default.png",
+          "viewportLabelCssWidth": 1440,
+          "actualPixels": {
+            "width": 1800,
+            "height": 1213
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.user.commissions/adsenze_net_user_commissions_1920w_default.png",
+          "viewportLabelCssWidth": 1920,
+          "actualPixels": {
+            "width": 2400,
+            "height": 1588
+          },
+          "integrity": "valid PNG"
+        }
+      ],
+      "pageAssets": [
+        "site_k/images/fooderLogo.png"
+      ]
+    },
+    {
+      "key": "root.user.dashboard",
+      "url": "/user/dashboard",
+      "h2d": {
+        "path": "site_k/root.user.dashboard.h2d",
+        "exists": true,
+        "processability": "not parsed; unsupported binary container",
+        "sizeBytes": 473571
+      },
+      "companionDirectory": "site_k/root.user.dashboard",
+      "duplicateH2d": null,
+      "referenceScreenshots": [
+        {
+          "path": "site_k/root.user.dashboard/adsenze_net_user_dashboard_390w_default.png",
+          "viewportLabelCssWidth": 390,
+          "actualPixels": {
+            "width": 488,
+            "height": 2688
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.user.dashboard/adsenze_net_user_dashboard_768w_default.png",
+          "viewportLabelCssWidth": 768,
+          "actualPixels": {
+            "width": 960,
+            "height": 2005
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.user.dashboard/adsenze_net_user_dashboard_1024w_default.png",
+          "viewportLabelCssWidth": 1024,
+          "actualPixels": {
+            "width": 1280,
+            "height": 1958
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.user.dashboard/adsenze_net_user_dashboard_1440w_default.png",
+          "viewportLabelCssWidth": 1440,
+          "actualPixels": {
+            "width": 1800,
+            "height": 2039
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.user.dashboard/adsenze_net_user_dashboard_1920w_default.png",
+          "viewportLabelCssWidth": 1920,
+          "actualPixels": {
+            "width": 2400,
+            "height": 1679
+          },
+          "integrity": "valid PNG"
+        }
+      ],
+      "pageAssets": [
+        "site_k/images/fooderLogo.png"
+      ]
+    },
+    {
+      "key": "root.user.deposit",
+      "url": "/user/deposit",
+      "h2d": {
+        "path": "site_k/root.user.deposit.h2d",
+        "exists": true,
+        "processability": "not parsed; unsupported binary container",
+        "sizeBytes": 696705
+      },
+      "companionDirectory": "site_k/root.user.deposit",
+      "duplicateH2d": null,
+      "referenceScreenshots": [
+        {
+          "path": "site_k/root.user.deposit/adsenze_net_user_deposit_390w_default.png",
+          "viewportLabelCssWidth": 390,
+          "actualPixels": {
+            "width": 488,
+            "height": 1188
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.user.deposit/adsenze_net_user_deposit_768w_default.png",
+          "viewportLabelCssWidth": 768,
+          "actualPixels": {
+            "width": 960,
+            "height": 2005
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.user.deposit/adsenze_net_user_deposit_1024w_default.png",
+          "viewportLabelCssWidth": 1024,
+          "actualPixels": {
+            "width": 1280,
+            "height": 958
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.user.deposit/adsenze_net_user_deposit_1440w_default.png",
+          "viewportLabelCssWidth": 1440,
+          "actualPixels": {
+            "width": 1800,
+            "height": 1213
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.user.deposit/adsenze_net_user_deposit_1920w_default.png",
+          "viewportLabelCssWidth": 1920,
+          "actualPixels": {
+            "width": 2400,
+            "height": 1588
+          },
+          "integrity": "valid PNG"
+        }
+      ],
+      "pageAssets": [
+        "site_k/images/fooderLogo.png"
+      ]
+    },
+    {
+      "key": "root.user.deposit.history",
+      "url": "/user/deposit/history",
+      "h2d": {
+        "path": "site_k/root.user.deposit.history.h2d",
+        "exists": true,
+        "processability": "not parsed; unsupported binary container",
+        "sizeBytes": 393759
+      },
+      "companionDirectory": "site_k/root.user.deposit.history",
+      "duplicateH2d": null,
+      "referenceScreenshots": [
+        {
+          "path": "site_k/root.user.deposit.history/adsenze_net_user_deposit_history_390w_default.png",
+          "viewportLabelCssWidth": 390,
+          "actualPixels": {
+            "width": 488,
+            "height": 1105
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.user.deposit.history/adsenze_net_user_deposit_history_768w_default.png",
+          "viewportLabelCssWidth": 768,
+          "actualPixels": {
+            "width": 960,
+            "height": 2005
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.user.deposit.history/adsenze_net_user_deposit_history_1024w_default.png",
+          "viewportLabelCssWidth": 1024,
+          "actualPixels": {
+            "width": 1280,
+            "height": 885
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.user.deposit.history/adsenze_net_user_deposit_history_1440w_default.png",
+          "viewportLabelCssWidth": 1440,
+          "actualPixels": {
+            "width": 1800,
+            "height": 1213
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.user.deposit.history/adsenze_net_user_deposit_history_1920w_default.png",
+          "viewportLabelCssWidth": 1920,
+          "actualPixels": {
+            "width": 2400,
+            "height": 1588
+          },
+          "integrity": "valid PNG"
+        }
+      ],
+      "pageAssets": [
+        "site_k/images/fooderLogo.png"
+      ]
+    },
+    {
+      "key": "root.user.login",
+      "url": "/user/login",
+      "h2d": {
+        "path": "site_k/root.user.login.h2d",
+        "exists": true,
+        "processability": "not parsed; unsupported binary container",
+        "sizeBytes": 439346
+      },
+      "companionDirectory": "site_k/root.user.login",
+      "duplicateH2d": null,
+      "referenceScreenshots": [
+        {
+          "path": "site_k/root.user.login/adsenze_net_user_login_390w_default.png",
+          "viewportLabelCssWidth": 390,
+          "actualPixels": {
+            "width": 488,
+            "height": 2115
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.user.login/adsenze_net_user_login_768w_default.png",
+          "viewportLabelCssWidth": 768,
+          "actualPixels": {
+            "width": 960,
+            "height": 1920
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.user.login/adsenze_net_user_login_1024w_default.png",
+          "viewportLabelCssWidth": 1024,
+          "actualPixels": {
+            "width": 1280,
+            "height": 1804
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.user.login/adsenze_net_user_login_1440w_default.png",
+          "viewportLabelCssWidth": 1440,
+          "actualPixels": {
+            "width": 1800,
+            "height": 1710
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.user.login/adsenze_net_user_login_1920w_default.png",
+          "viewportLabelCssWidth": 1920,
+          "actualPixels": {
+            "width": 2400,
+            "height": 1714
+          },
+          "integrity": "valid PNG"
+        }
+      ],
+      "pageAssets": [
+        "site_k/images/fooderLogo.png"
+      ]
+    },
+    {
+      "key": "root.user.profile-setting",
+      "url": "/user/profile-setting",
+      "h2d": {
+        "path": "site_k/root.user.profile-setting.h2d",
+        "exists": true,
+        "processability": "not parsed; unsupported binary container",
+        "sizeBytes": 394856
+      },
+      "companionDirectory": "site_k/root.user.profile-setting",
+      "duplicateH2d": null,
+      "referenceScreenshots": [
+        {
+          "path": "site_k/root.user.profile-setting/adsenze_net_user_profile-setting_390w_default.png",
+          "viewportLabelCssWidth": 390,
+          "actualPixels": {
+            "width": 488,
+            "height": 1353
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.user.profile-setting/adsenze_net_user_profile-setting_768w_default.png",
+          "viewportLabelCssWidth": 768,
+          "actualPixels": {
+            "width": 960,
+            "height": 2005
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.user.profile-setting/adsenze_net_user_profile-setting_1024w_default.png",
+          "viewportLabelCssWidth": 1024,
+          "actualPixels": {
+            "width": 1280,
+            "height": 885
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.user.profile-setting/adsenze_net_user_profile-setting_1440w_default.png",
+          "viewportLabelCssWidth": 1440,
+          "actualPixels": {
+            "width": 1800,
+            "height": 1213
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.user.profile-setting/adsenze_net_user_profile-setting_1920w_default.png",
+          "viewportLabelCssWidth": 1920,
+          "actualPixels": {
+            "width": 2400,
+            "height": 1588
+          },
+          "integrity": "valid PNG"
+        }
+      ],
+      "pageAssets": [
+        "site_k/images/fooderLogo.png"
+      ]
+    },
+    {
+      "key": "root.user.ptc",
+      "url": "/user/ptc",
+      "h2d": {
+        "path": "site_k/root.user.ptc.h2d",
+        "exists": true,
+        "processability": "not parsed; unsupported binary container",
+        "sizeBytes": 522297
+      },
+      "companionDirectory": "site_k/root.user.ptc",
+      "duplicateH2d": null,
+      "referenceScreenshots": [
+        {
+          "path": "site_k/root.user.ptc/adsenze_net_user_ptc_390w_default.png",
+          "viewportLabelCssWidth": 390,
+          "actualPixels": {
+            "width": 488,
+            "height": 7778
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.user.ptc/adsenze_net_user_ptc_768w_default.png",
+          "viewportLabelCssWidth": 768,
+          "actualPixels": {
+            "width": 960,
+            "height": 5066
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.user.ptc/adsenze_net_user_ptc_1024w_default.png",
+          "viewportLabelCssWidth": 1024,
+          "actualPixels": {
+            "width": 1280,
+            "height": 5124
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.user.ptc/adsenze_net_user_ptc_1440w_default.png",
+          "viewportLabelCssWidth": 1440,
+          "actualPixels": {
+            "width": 1800,
+            "height": 4516
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.user.ptc/adsenze_net_user_ptc_1920w_default.png",
+          "viewportLabelCssWidth": 1920,
+          "actualPixels": {
+            "width": 2400,
+            "height": 4489
+          },
+          "integrity": "valid PNG"
+        }
+      ],
+      "pageAssets": [
+        "site_k/images/fooderLogo.png"
+      ]
+    },
+    {
+      "key": "root.user.ptc.clicks",
+      "url": "/user/ptc/clicks",
+      "h2d": {
+        "path": "site_k/root.user.ptc.clicks.h2d",
+        "exists": true,
+        "processability": "not parsed; unsupported binary container",
+        "sizeBytes": 390398
+      },
+      "companionDirectory": "site_k/root.user.ptc.clicks",
+      "duplicateH2d": null,
+      "referenceScreenshots": [
+        {
+          "path": "site_k/root.user.ptc.clicks/adsenze_net_user_ptc_clicks_390w_default.png",
+          "viewportLabelCssWidth": 390,
+          "actualPixels": {
+            "width": 488,
+            "height": 1105
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.user.ptc.clicks/adsenze_net_user_ptc_clicks_768w_default.png",
+          "viewportLabelCssWidth": 768,
+          "actualPixels": {
+            "width": 960,
+            "height": 2005
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.user.ptc.clicks/adsenze_net_user_ptc_clicks_1024w_default.png",
+          "viewportLabelCssWidth": 1024,
+          "actualPixels": {
+            "width": 1280,
+            "height": 885
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.user.ptc.clicks/adsenze_net_user_ptc_clicks_1440w_default.png",
+          "viewportLabelCssWidth": 1440,
+          "actualPixels": {
+            "width": 1800,
+            "height": 1213
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.user.ptc.clicks/adsenze_net_user_ptc_clicks_1920w_default.png",
+          "viewportLabelCssWidth": 1920,
+          "actualPixels": {
+            "width": 2400,
+            "height": 1588
+          },
+          "integrity": "valid PNG"
+        }
+      ],
+      "pageAssets": [
+        "site_k/images/fooderLogo.png"
+      ]
+    },
+    {
+      "key": "root.user.ptc.my-ads",
+      "url": "/user/ptc/my-ads",
+      "h2d": {
+        "path": "site_k/root.user.ptc.my-ads.h2d",
+        "exists": true,
+        "processability": "not parsed; unsupported binary container",
+        "sizeBytes": 393137
+      },
+      "companionDirectory": "site_k/root.user.ptc.my-ads",
+      "duplicateH2d": null,
+      "referenceScreenshots": [
+        {
+          "path": "site_k/root.user.ptc.my-ads/adsenze_net_user_ptc_my-ads_390w_default.png",
+          "viewportLabelCssWidth": 390,
+          "actualPixels": {
+            "width": 488,
+            "height": 1105
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.user.ptc.my-ads/adsenze_net_user_ptc_my-ads_768w_default.png",
+          "viewportLabelCssWidth": 768,
+          "actualPixels": {
+            "width": 960,
+            "height": 2005
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.user.ptc.my-ads/adsenze_net_user_ptc_my-ads_1024w_default.png",
+          "viewportLabelCssWidth": 1024,
+          "actualPixels": {
+            "width": 1280,
+            "height": 885
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.user.ptc.my-ads/adsenze_net_user_ptc_my-ads_1440w_default.png",
+          "viewportLabelCssWidth": 1440,
+          "actualPixels": {
+            "width": 1800,
+            "height": 1213
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.user.ptc.my-ads/adsenze_net_user_ptc_my-ads_1920w_default.png",
+          "viewportLabelCssWidth": 1920,
+          "actualPixels": {
+            "width": 2400,
+            "height": 1588
+          },
+          "integrity": "valid PNG"
+        }
+      ],
+      "pageAssets": [
+        "site_k/images/fooderLogo.png"
+      ]
+    },
+    {
+      "key": "root.user.referred-users",
+      "url": "/user/referred-users",
+      "h2d": {
+        "path": "site_k/root.user.referred-users.h2d",
+        "exists": true,
+        "processability": "not parsed; unsupported binary container",
+        "sizeBytes": 393607
+      },
+      "companionDirectory": "site_k/root.user.referred-users",
+      "duplicateH2d": null,
+      "referenceScreenshots": [
+        {
+          "path": "site_k/root.user.referred-users/adsenze_net_user_referred-users_390w_default.png",
+          "viewportLabelCssWidth": 390,
+          "actualPixels": {
+            "width": 488,
+            "height": 1105
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.user.referred-users/adsenze_net_user_referred-users_768w_default.png",
+          "viewportLabelCssWidth": 768,
+          "actualPixels": {
+            "width": 960,
+            "height": 2005
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.user.referred-users/adsenze_net_user_referred-users_1024w_default.png",
+          "viewportLabelCssWidth": 1024,
+          "actualPixels": {
+            "width": 1280,
+            "height": 885
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.user.referred-users/adsenze_net_user_referred-users_1440w_default.png",
+          "viewportLabelCssWidth": 1440,
+          "actualPixels": {
+            "width": 1800,
+            "height": 1213
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.user.referred-users/adsenze_net_user_referred-users_1920w_default.png",
+          "viewportLabelCssWidth": 1920,
+          "actualPixels": {
+            "width": 2400,
+            "height": 1588
+          },
+          "integrity": "valid PNG"
+        }
+      ],
+      "pageAssets": [
+        "site_k/images/fooderLogo.png"
+      ]
+    },
+    {
+      "key": "root.user.register",
+      "url": "/user/register",
+      "h2d": {
+        "path": "site_k/root.user.register.h2d",
+        "exists": true,
+        "processability": "not parsed; unsupported binary container",
+        "sizeBytes": 442832
+      },
+      "companionDirectory": "site_k/root.user.register",
+      "duplicateH2d": null,
+      "referenceScreenshots": [
+        {
+          "path": "site_k/root.user.register/adsenze_net_user_register_390w_default.png",
+          "viewportLabelCssWidth": 390,
+          "actualPixels": {
+            "width": 488,
+            "height": 2418
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.user.register/adsenze_net_user_register_768w_default.png",
+          "viewportLabelCssWidth": 768,
+          "actualPixels": {
+            "width": 960,
+            "height": 1920
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.user.register/adsenze_net_user_register_1024w_default.png",
+          "viewportLabelCssWidth": 1024,
+          "actualPixels": {
+            "width": 1280,
+            "height": 1878
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.user.register/adsenze_net_user_register_1440w_default.png",
+          "viewportLabelCssWidth": 1440,
+          "actualPixels": {
+            "width": 1800,
+            "height": 1784
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.user.register/adsenze_net_user_register_1920w_default.png",
+          "viewportLabelCssWidth": 1920,
+          "actualPixels": {
+            "width": 2400,
+            "height": 1789
+          },
+          "integrity": "valid PNG"
+        }
+      ],
+      "pageAssets": [
+        "site_k/images/fooderLogo.png"
+      ]
+    },
+    {
+      "key": "root.user.transactions",
+      "url": "/user/transactions",
+      "h2d": {
+        "path": "site_k/root.user.transactions.h2d",
+        "exists": true,
+        "processability": "not parsed; unsupported binary container",
+        "sizeBytes": 394065
+      },
+      "companionDirectory": "site_k/root.user.transactions",
+      "duplicateH2d": null,
+      "referenceScreenshots": [
+        {
+          "path": "site_k/root.user.transactions/adsenze_net_user_transactions_390w_default.png",
+          "viewportLabelCssWidth": 390,
+          "actualPixels": {
+            "width": 488,
+            "height": 1105
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.user.transactions/adsenze_net_user_transactions_768w_default.png",
+          "viewportLabelCssWidth": 768,
+          "actualPixels": {
+            "width": 960,
+            "height": 2005
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.user.transactions/adsenze_net_user_transactions_1024w_default.png",
+          "viewportLabelCssWidth": 1024,
+          "actualPixels": {
+            "width": 1280,
+            "height": 885
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.user.transactions/adsenze_net_user_transactions_1440w_default.png",
+          "viewportLabelCssWidth": 1440,
+          "actualPixels": {
+            "width": 1800,
+            "height": 1213
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.user.transactions/adsenze_net_user_transactions_1920w_default.png",
+          "viewportLabelCssWidth": 1920,
+          "actualPixels": {
+            "width": 2400,
+            "height": 1588
+          },
+          "integrity": "valid PNG"
+        }
+      ],
+      "pageAssets": [
+        "site_k/images/fooderLogo.png"
+      ]
+    },
+    {
+      "key": "root.user.twofactor",
+      "url": "/user/twofactor",
+      "h2d": {
+        "path": "site_k/root.user.twofactor.h2d",
+        "exists": true,
+        "processability": "not parsed; unsupported binary container",
+        "sizeBytes": 396923
+      },
+      "companionDirectory": "site_k/root.user.twofactor",
+      "duplicateH2d": null,
+      "referenceScreenshots": [
+        {
+          "path": "site_k/root.user.twofactor/adsenze_net_user_twofactor_390w_default.png",
+          "viewportLabelCssWidth": 390,
+          "actualPixels": {
+            "width": 488,
+            "height": 1469
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.user.twofactor/adsenze_net_user_twofactor_768w_default.png",
+          "viewportLabelCssWidth": 768,
+          "actualPixels": {
+            "width": 960,
+            "height": 2005
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.user.twofactor/adsenze_net_user_twofactor_1024w_default.png",
+          "viewportLabelCssWidth": 1024,
+          "actualPixels": {
+            "width": 1280,
+            "height": 1179
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.user.twofactor/adsenze_net_user_twofactor_1440w_default.png",
+          "viewportLabelCssWidth": 1440,
+          "actualPixels": {
+            "width": 1800,
+            "height": 1213
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.user.twofactor/adsenze_net_user_twofactor_1920w_default.png",
+          "viewportLabelCssWidth": 1920,
+          "actualPixels": {
+            "width": 2400,
+            "height": 1588
+          },
+          "integrity": "valid PNG"
+        }
+      ],
+      "pageAssets": [
+        "site_k/images/fooderLogo.png"
+      ]
+    },
+    {
+      "key": "root.user.withdraw",
+      "url": "/user/withdraw",
+      "h2d": {
+        "path": "site_k/root.user.withdraw.h2d",
+        "exists": true,
+        "processability": "not parsed; unsupported binary container",
+        "sizeBytes": 519830
+      },
+      "companionDirectory": "site_k/root.user.withdraw",
+      "duplicateH2d": null,
+      "referenceScreenshots": [
+        {
+          "path": "site_k/root.user.withdraw/adsenze_net_user_withdraw_390w_default.png",
+          "viewportLabelCssWidth": 390,
+          "actualPixels": {
+            "width": 488,
+            "height": 1105
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.user.withdraw/adsenze_net_user_withdraw_768w_default.png",
+          "viewportLabelCssWidth": 768,
+          "actualPixels": {
+            "width": 960,
+            "height": 2005
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.user.withdraw/adsenze_net_user_withdraw_1024w_default.png",
+          "viewportLabelCssWidth": 1024,
+          "actualPixels": {
+            "width": 1280,
+            "height": 984
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.user.withdraw/adsenze_net_user_withdraw_1440w_default.png",
+          "viewportLabelCssWidth": 1440,
+          "actualPixels": {
+            "width": 1800,
+            "height": 1213
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.user.withdraw/adsenze_net_user_withdraw_1920w_default.png",
+          "viewportLabelCssWidth": 1920,
+          "actualPixels": {
+            "width": 2400,
+            "height": 1588
+          },
+          "integrity": "valid PNG"
+        }
+      ],
+      "pageAssets": [
+        "site_k/images/fooderLogo.png"
+      ]
+    },
+    {
+      "key": "root.user.withdraw.history",
+      "url": "/user/withdraw/history",
+      "h2d": {
+        "path": "site_k/root.user.withdraw.history.h2d",
+        "exists": true,
+        "processability": "not parsed; unsupported binary container",
+        "sizeBytes": 394354
+      },
+      "companionDirectory": "site_k/root.user.withdraw.history",
+      "duplicateH2d": null,
+      "referenceScreenshots": [
+        {
+          "path": "site_k/root.user.withdraw.history/adsenze_net_user_withdraw_history_390w_default.png",
+          "viewportLabelCssWidth": 390,
+          "actualPixels": {
+            "width": 488,
+            "height": 1105
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.user.withdraw.history/adsenze_net_user_withdraw_history_768w_default.png",
+          "viewportLabelCssWidth": 768,
+          "actualPixels": {
+            "width": 960,
+            "height": 2005
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.user.withdraw.history/adsenze_net_user_withdraw_history_1024w_default.png",
+          "viewportLabelCssWidth": 1024,
+          "actualPixels": {
+            "width": 1280,
+            "height": 885
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.user.withdraw.history/adsenze_net_user_withdraw_history_1440w_default.png",
+          "viewportLabelCssWidth": 1440,
+          "actualPixels": {
+            "width": 1800,
+            "height": 1213
+          },
+          "integrity": "valid PNG"
+        },
+        {
+          "path": "site_k/root.user.withdraw.history/adsenze_net_user_withdraw_history_1920w_default.png",
+          "viewportLabelCssWidth": 1920,
+          "actualPixels": {
+            "width": 2400,
+            "height": 1588
+          },
+          "integrity": "valid PNG"
+        }
+      ],
+      "pageAssets": [
+        "site_k/images/fooderLogo.png"
+      ]
+    }
+  ],
+  "sharedAssets": [
+    {
+      "path": "site_k/images/bosch.png",
+      "extension": ".png",
+      "detectedFormat": "PNG",
+      "actualPixels": {
+        "width": 180,
+        "height": 50
+      },
+      "sizeBytes": 3472,
+      "integrity": "valid image",
+      "referencedBy": [
+        "root: featured partner strip"
+      ]
+    },
+    {
+      "path": "site_k/images/cucci.png",
+      "extension": ".png",
+      "detectedFormat": "PNG",
+      "actualPixels": {
+        "width": 180,
+        "height": 50
+      },
+      "sizeBytes": 1222,
+      "integrity": "valid image",
+      "referencedBy": [
+        "root: featured partner strip"
+      ]
+    },
+    {
+      "path": "site_k/images/curserImage.png",
+      "extension": ".png",
+      "detectedFormat": "PNG",
+      "actualPixels": {
+        "width": 40,
+        "height": 40
+      },
+      "sizeBytes": 2296,
+      "integrity": "valid image",
+      "referencedBy": []
+    },
+    {
+      "path": "site_k/images/fooderLogo.png",
+      "extension": ".png",
+      "detectedFormat": "PNG",
+      "actualPixels": {
+        "width": 430,
+        "height": 100
+      },
+      "sizeBytes": 16388,
+      "integrity": "valid image",
+      "referencedBy": [
+        "all public and account routes: shared Brand component"
+      ]
+    },
+    {
+      "path": "site_k/images/humans.png",
+      "extension": ".png",
+      "detectedFormat": "PNG",
+      "actualPixels": {
+        "width": 140,
+        "height": 50
+      },
+      "sizeBytes": 15579,
+      "integrity": "valid image",
+      "referencedBy": [
+        "root: temporary testimonial avatar"
+      ]
+    },
+    {
+      "path": "site_k/images/monday.com",
+      "extension": ".com",
+      "detectedFormat": "PNG",
+      "actualPixels": {
+        "width": 180,
+        "height": 50
+      },
+      "sizeBytes": 2564,
+      "integrity": "valid image",
+      "referencedBy": [],
+      "duplicateOf": "site_k/images/monday.png"
+    },
+    {
+      "path": "site_k/images/monday.png",
+      "extension": ".png",
+      "detectedFormat": "PNG",
+      "actualPixels": {
+        "width": 180,
+        "height": 50
+      },
+      "sizeBytes": 2564,
+      "integrity": "valid image",
+      "referencedBy": [
+        "root: featured partner strip"
+      ]
+    },
+    {
+      "path": "site_k/images/nestel.png",
+      "extension": ".png",
+      "detectedFormat": "PNG",
+      "actualPixels": {
+        "width": 180,
+        "height": 50
+      },
+      "sizeBytes": 3304,
+      "integrity": "valid image",
+      "referencedBy": [
+        "root: featured partner strip"
+      ]
+    },
+    {
+      "path": "site_k/images/nvidia.png",
+      "extension": ".png",
+      "detectedFormat": "PNG",
+      "actualPixels": {
+        "width": 180,
+        "height": 50
+      },
+      "sizeBytes": 2925,
+      "integrity": "valid image",
+      "referencedBy": [
+        "root: featured partner strip"
+      ]
+    },
+    {
+      "path": "site_k/images/the new hork nimes.png",
+      "extension": ".png",
+      "detectedFormat": "PNG",
+      "actualPixels": {
+        "width": 180,
+        "height": 50
+      },
+      "sizeBytes": 3298,
+      "integrity": "valid image",
+      "referencedBy": [
+        "root: featured partner strip"
+      ]
+    },
+    {
+      "path": "site_k/images/usaLogo.png",
+      "extension": ".png",
+      "detectedFormat": "PNG",
+      "actualPixels": {
+        "width": 50,
+        "height": 50
+      },
+      "sizeBytes": 1077,
+      "integrity": "valid image",
+      "referencedBy": []
+    },
+    {
+      "path": "site_k/images/webflow.png",
+      "extension": ".png",
+      "detectedFormat": "PNG",
+      "actualPixels": {
+        "width": 180,
+        "height": 50
+      },
+      "sizeBytes": 4301,
+      "integrity": "valid image",
+      "referencedBy": [
+        "root: featured partner strip"
+      ]
+    },
+    {
+      "path": "site_k/images/wix.png",
+      "extension": ".png",
+      "detectedFormat": "PNG",
+      "actualPixels": {
+        "width": 180,
+        "height": 50
+      },
+      "sizeBytes": 1502,
+      "integrity": "valid image",
+      "referencedBy": [
+        "root: featured partner strip"
+      ]
+    }
+  ],
+  "otherAssets": {
+    "fonts": [],
+    "sourceIconSet": "Lucide React (installed dependency; not a supplied static asset set)",
+    "unassignedFiles": [
+      "site_k/images/curserImage.png",
+      "site_k/images/usaLogo.png",
+      "site_k/images/monday.com"
+    ]
+  },
+  "notes": [
+    "H2D binary files were not converted to JSON or HTML.",
+    "The site_k/images/monday.com file has a .com suffix but is a valid PNG and duplicates monday.png.",
+    "Shared assets are referenced by page and component in this manifest; files are used in place from site_k/images.",
+    "Route descriptions and appearance are documented separately in docs/design-audit.md."
+  ]
+}

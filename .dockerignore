@@ -1,0 +1,17 @@
+.git
+.env
+.env.*
+!.env.example
+.qodo
+docs
+backend/.env
+backend/.venv
+backend/__pycache__
+backend/**/__pycache__
+backend/*.sqlite3
+backend/staticfiles
+backend/private-media
+frontend/.env
+frontend/.env.*
+frontend/node_modules
+frontend/dist
