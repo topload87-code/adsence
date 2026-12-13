@@ -369,9 +369,9 @@ class FixedPlanTests(TestCase):
             ['google-pro', 'google-master', 'google-partner'],
         )
         expected_prices = {
-            'google-pro': ['99.00000000', '282.15000000', '528.66000000', '926.64000000'],
-            'google-master': ['149.00000000', '424.65000000', '795.66000000', '1394.64000000'],
-            'google-partner': ['499.00000000', '1422.15000000', '2664.66000000', '4670.64000000'],
+            'google-pro': ['99.00000000', '267.30000000', '475.20000000', '831.60000000'],
+            'google-master': ['149.00000000', '402.30000000', '715.20000000', '1251.60000000'],
+            'google-partner': ['499.00000000', '1347.30000000', '2395.20000000', '4191.60000000'],
         }
         expected_periods = ['monthly', 'quarterly', 'semi_annual', 'annual']
         for item in response.data['results']:
@@ -441,9 +441,9 @@ class FixedPlanTests(TestCase):
         plan = Plan.objects.get(code='google-pro', version=1)
         periods = [
             ('monthly', 1, '99.00000000', '0'),
-            ('quarterly', 3, '282.15000000', '5'),
-            ('semi_annual', 6, '528.66000000', '11'),
-            ('annual', 12, '926.64000000', '22'),
+            ('quarterly', 3, '267.30000000', '10'),
+            ('semi_annual', 6, '475.20000000', '20'),
+            ('annual', 12, '831.60000000', '30'),
         ]
         for billing_period, months, expected_charge, expected_discount in periods:
             with self.subTest(billing_period=billing_period):
@@ -744,11 +744,11 @@ class CouponPurchaseTests(TestCase):
 
         self.assertEqual(quote.status_code, 200)
         self.assertEqual(quote.data['original_price'], '297.00000000')
-        self.assertEqual(quote.data['billing_discount_amount'], '14.85000000')
-        self.assertEqual(quote.data['period_price'], '282.15000000')
-        self.assertEqual(quote.data['discount_amount'], '28.21500000')
-        self.assertEqual(quote.data['total_discount_amount'], '43.06500000')
-        self.assertEqual(quote.data['final_price'], '253.93500000')
+        self.assertEqual(quote.data['billing_discount_amount'], '29.70000000')
+        self.assertEqual(quote.data['period_price'], '267.30000000')
+        self.assertEqual(quote.data['discount_amount'], '26.73000000')
+        self.assertEqual(quote.data['total_discount_amount'], '56.43000000')
+        self.assertEqual(quote.data['final_price'], '240.57000000')
 
     def test_coupon_quote_and_purchase_apply_discount_to_ledger_charge(self):
         coupon = Coupon.objects.create(

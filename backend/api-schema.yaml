@@ -367,6 +367,57 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
+  /api/v1/admin/ptc/advertisements/bulk/:
+    post:
+      operationId: post_api_v1_admin_ptc_advertisements_bulk
+      tags:
+      - api
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+              required:
+              - file
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  created_count:
+                    type: integer
+                  advertisements:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          format: uuid
+                        title:
+                          type: string
+                        destination_url:
+                          type: string
+                          format: uri
+                        status:
+                          type: string
+                      required:
+                      - id
+                      - title
+                      - destination_url
+                      - status
+                required:
+                - created_count
+                - advertisements
+          description: ''
   /api/v1/admin/ptc/advertisements/:
     get:
       operationId: get_api_v1_admin_ptc_advertisements

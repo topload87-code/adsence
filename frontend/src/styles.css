@@ -440,6 +440,15 @@ input::placeholder { color: #8993a0; }
 .admin-platform-ad-form textarea { resize: vertical; }
 .admin-platform-ad-form label:nth-child(3) { grid-column: 1 / -1; }
 .admin-platform-ad-form > .button { justify-self: start; }
+.admin-platform-ad-bulk { display: grid; gap: 14px; margin-bottom: 20px; border: 1px solid #dce5ed; border-radius: 8px; padding: 16px; background: #f8fafc; }
+.admin-platform-ad-bulk-copy h4 { margin: 0 0 5px; color: #344356; font-size: 14px; }
+.admin-platform-ad-bulk-copy p, .admin-platform-ad-bulk-copy small { margin: 0; color: #647184; font-size: 12px; line-height: 1.5; }
+.admin-platform-ad-bulk-copy small { display: block; margin-top: 5px; }
+.admin-platform-ad-bulk-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.admin-platform-ad-file { min-width: 220px; max-width: 100%; display: flex; align-items: center; border: 1px solid #dfe4ea; border-radius: 7px; padding: 0 10px; color: #586575; background: #fff; font-size: 12px; }
+.admin-platform-ad-file span { overflow: hidden; padding: 8px 0; text-overflow: ellipsis; white-space: nowrap; }
+.admin-platform-ad-file:focus-within { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.admin-platform-ad-bulk-actions > .button { min-height: 38px; padding: 8px 12px; font-size: 12px; }
 .admin-ticket-owner { margin: 0; color: #59687a; font-size: 13px; }
 .admin-ticket-messages { display: grid; gap: 10px; max-height: 36vh; overflow-y: auto; }
 .admin-ticket-messages article { border: 1px solid #e4e9ee; border-radius: 8px; padding: 12px; background: #f8fafc; }
@@ -666,6 +675,7 @@ input::placeholder { color: #8993a0; }
 .deposit-amount-field:focus-within { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(7, 152, 247, .12); }
 .deposit-amount-field > span { color: #68788a; font-size: 18px; font-weight: 700; }
 .deposit-amount-field input { width: 100%; min-width: 0; min-height: 48px; border: 0; outline: 0; padding: 8px 0; color: #17283b; background: transparent; font-size: 17px; }
+.deposit-amount-field input:focus { border-color: transparent; box-shadow: none; }
 .crypto-deposit-start > small:not(.field-error) { margin-top: -12px; color: #69798a; font-size: 12px; }
 .deposit-network-fieldset { display: grid; gap: 12px; margin: 0; border: 0; padding: 0; }
 .deposit-network-fieldset legend { margin-bottom: 12px; color: #344356; font-size: 14px; font-weight: 650; }
@@ -1022,6 +1032,10 @@ input::placeholder { color: #8993a0; }
   .admin-platform-ad-form { grid-template-columns: 1fr; gap: 10px; padding: 13px; }
   .admin-platform-ad-form label:nth-child(3) { grid-column: auto; }
   .admin-platform-ad-form > .button { width: 100%; }
+  .admin-platform-ad-bulk { padding: 13px; }
+  .admin-platform-ad-bulk-actions { align-items: stretch; flex-direction: column; }
+  .admin-platform-ad-file { min-height: 40px; }
+  .admin-platform-ad-bulk-actions > .button { width: 100%; }
   .admin-ticket-status-row { align-items: stretch; flex-wrap: wrap; }
   .admin-ticket-status-row label { width: 100%; }
   .admin-ticket-status-row .button { flex: 1; }
@@ -1410,7 +1424,7 @@ label em { color: var(--color-danger); }
 .admin-tabs button { min-height: 48px; border-bottom-width: 2px; color: #5f6368; font-weight: 500; }
 .admin-tabs button:hover, .admin-tabs button.is-selected { border-bottom-color: var(--color-primary); color: #174ea6; }
 .admin-section-heading h3 { color: #202124; font-weight: 500; }
-.admin-metric-card, .admin-dashboard-tools, .admin-plan-row, .admin-coupon-form, .admin-platform-ad-form,
+.admin-metric-card, .admin-dashboard-tools, .admin-plan-row, .admin-coupon-form, .admin-platform-ad-form, .admin-platform-ad-bulk,
 .admin-financial-operation-card, .admin-financial-user-results button, .admin-financial-selected-user,
 .admin-financial-balances article, .admin-financial-confirmation, .ticket-form-card, .account-form-card,
 .twofactor-card {
@@ -1427,7 +1441,7 @@ label em { color: var(--color-danger); }
 .admin-metric-card--attention .admin-metric-value { color: #8d4e00; }
 .admin-dashboard-tools { padding: 24px; }
 .admin-dashboard-tools h3 { color: #202124; font-weight: 500; }
-.admin-plan-row, .admin-coupon-form, .admin-platform-ad-form, .admin-financial-operation-card { padding: 22px; }
+.admin-plan-row, .admin-coupon-form, .admin-platform-ad-form, .admin-platform-ad-bulk, .admin-financial-operation-card { padding: 22px; }
 .admin-financial-operation-tabs button { border-color: #dadce0; border-radius: 12px; color: #3c4043; font-weight: 500; }
 .admin-financial-operation-tabs button:hover, .admin-financial-operation-tabs button.is-selected { border-color: var(--color-primary); color: #174ea6; background: #f8fafd; }
 .admin-financial-user-results button:hover { border-color: #a8c7fa; background: #f8fafd; }

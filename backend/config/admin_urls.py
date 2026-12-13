@@ -29,6 +29,7 @@ urlpatterns = [
     path('admin/ptc/review-queue/', admin_api.AdminCustomerAdvertisementListView.as_view(), name='admin-ptc-review-queue'),
     path('admin/ptc/advertisements/<uuid:ad_id>/review/', admin_api.AdminAdvertisementReviewView.as_view(), name='admin-ptc-ad-review'),
     path('admin/ptc/advertisements/<uuid:ad_id>/status/', admin_api.AdminPlatformAdvertisementStatusView.as_view(), name='admin-platform-ptc-ad-status'),
+    path('admin/ptc/advertisements/bulk/', admin_api.AdminPlatformAdvertisementBulkCreateView.as_view(), name='admin-platform-ptc-ad-bulk-create'),
     path('admin/ptc/advertisements/', admin_api.AdminPlatformAdvertisementListCreateView.as_view(), name='admin-platform-ptc-ad-list-create'),
     path('admin/ptc/financial-summary/', admin_api.AdminPtcFinancialSummaryView.as_view(), name='admin-ptc-financial-summary'),
     path('admin/commissions/', admin_api.AdminCommissionListView.as_view(), name='admin-commission-list'),

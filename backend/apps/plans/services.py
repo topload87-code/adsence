@@ -10,6 +10,7 @@ from apps.accounts.models import User
 from apps.audit.services import record_event
 from apps.common.exceptions import ConfigurationUnavailable, InsufficientFunds, StateConflict
 from apps.plans.models import Coupon, CouponRedemption, Plan, PlanGrant, PlanSubscription
+from apps.referrals.services import create_plan_referral_commissions, plan_referral_bonus_rates
 from apps.wallet.models import LedgerAccount, LedgerEntry
 from apps.wallet.services import (
     account_balance,
@@ -27,9 +28,9 @@ MONEY_QUANTUM = Decimal('0.00000001')
 DEPOSIT_QUANTUM = Decimal('0.01')
 BILLING_PERIODS = {
     'monthly': {'label': 'Monthly', 'months': 1, 'discount_percent': Decimal('0')},
-    'quarterly': {'label': 'Quarterly', 'months': 3, 'discount_percent': Decimal('5')},
-    'semi_annual': {'label': 'Semi-Annual', 'months': 6, 'discount_percent': Decimal('11')},
-    'annual': {'label': 'Annual', 'months': 12, 'discount_percent': Decimal('22')},
+    'quarterly': {'label': 'Quarterly', 'months': 3, 'discount_percent': Decimal('10')},
+    'semi_annual': {'label': 'Semi-Annual', 'months': 6, 'discount_percent': Decimal('20')},
+    'annual': {'label': 'Annual', 'months': 12, 'discount_percent': Decimal('30')},
 }
 
 
@@ -207,6 +208,7 @@ def subscribe(*, user, plan, idempotency_key, coupon_code=None, billing_period='
     if not isinstance(plan.features, dict):
         raise ConfigurationUnavailable('Plan features are not configured correctly.')
     billing_quote = _billing_period_quote(plan=plan, billing_period=billing_period)
+    referral_bonus_rates = plan_referral_bonus_rates(plan.currency)
     duration_days = billing_quote['duration_days']
     normalized_coupon_code = (coupon_code or '').strip().upper()
     record, replayed = claim_idempotency(
@@ -281,6 +283,7 @@ def subscribe(*, user, plan, idempotency_key, coupon_code=None, billing_period='
             'total_discount_amount': format(total_discount, 'f'),
             'charged_price': format(charged_price, 'f'),
             'coupon_code': coupon.code if coupon else None,
+            'referral_bonus_rates': referral_bonus_rates,
         },
         activation_type=PlanSubscription.ActivationType.PURCHASED,
         status=PlanSubscription.Status.ACTIVE,
@@ -295,6 +298,12 @@ def subscribe(*, user, plan, idempotency_key, coupon_code=None, billing_period='
             subscription=subscription,
             discount_amount=coupon_discount,
         )
+    create_plan_referral_commissions(
+        purchaser=user,
+        subscription=subscription,
+        base_amount=charged_price,
+        currency=plan.currency,
+    )
     body = {
         'id': str(subscription.pk),
         'plan': plan.code,

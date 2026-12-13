@@ -9,6 +9,7 @@ from rest_framework.views import APIView
 
 from apps.common.pagination import StandardPagination
 from apps.plans.models import Plan, PlanSubscription
+from apps.referrals.services import plan_referral_bonus_rates
 from apps.plans.services import (
     BILLING_PERIODS,
     active_subscriptions,
@@ -21,7 +22,7 @@ from apps.plans.services import (
 from apps.ptc.models import PTCClick
 
 
-def _plan_data(plan):
+def _plan_data(plan, referral_bonus_rates=None):
     return {
         'id': str(plan.pk),
         'code': plan.code,
@@ -31,6 +32,7 @@ def _plan_data(plan):
         'currency': plan.currency,
         'version': plan.version,
         'features': plan.features,
+        'referral_bonus_rates': referral_bonus_rates or plan_referral_bonus_rates(plan.currency),
         'billing_options': billing_period_options(plan),
     }
 
@@ -70,7 +72,14 @@ class PlanListView(APIView):
         ).order_by('price', 'name')
         paginator = StandardPagination()
         page = paginator.paginate_queryset(plans, request, view=self)
-        return paginator.get_paginated_response([_plan_data(plan) for plan in page])
+        rates_by_currency = {
+            currency: plan_referral_bonus_rates(currency)
+            for currency in {plan.currency for plan in page}
+        }
+        return paginator.get_paginated_response([
+            _plan_data(plan, rates_by_currency[plan.currency])
+            for plan in page
+        ])
 
 
 class PlanDetailView(APIView):
@@ -136,6 +145,10 @@ class SubscriptionListCreateView(APIView):
             else None
         )
         results = []
+        referral_rates_by_currency = {
+            currency: plan_referral_bonus_rates(currency)
+            for currency in {item.plan.currency for item in page}
+        }
         for item in page:
             snapshot = item.plan_snapshot if isinstance(item.plan_snapshot, dict) else {}
             features = snapshot.get('features')
@@ -190,6 +203,8 @@ class SubscriptionListCreateView(APIView):
                     'name': snapshot.get('name') or item.plan.name,
                     'version': snapshot.get('version') or item.plan.version,
                     'features': features,
+                    'referral_bonus_rates': snapshot.get('referral_bonus_rates')
+                    or referral_rates_by_currency[item.plan.currency],
                 },
                 'status': effective_status,
                 'purchased_at': item.created_at,

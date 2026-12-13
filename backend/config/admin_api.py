@@ -1,5 +1,9 @@
+import csv
+import io
 import uuid
 from decimal import Decimal
+from xml.etree.ElementTree import ParseError
+from zipfile import BadZipFile, ZipFile
 
 from django.conf import settings
 from django.contrib.auth.models import Group, Permission
@@ -7,6 +11,8 @@ from django.db import transaction
 from django.db.models import Count, Max, Q, Sum
 from django.http import Http404
 from django.utils import timezone
+from drf_spectacular.utils import extend_schema
+from rest_framework.parsers import MultiPartParser
 from rest_framework import serializers
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -45,6 +51,143 @@ from apps.withdrawals.services import (
     mark_withdrawal_processing,
     reject_withdrawal,
 )
+
+PLATFORM_AD_BULK_COLUMNS = (
+    'title',
+    'destination_url',
+    'description',
+    'duration_seconds',
+    'reward_per_view',
+    'budget',
+    'max_impressions',
+)
+PLATFORM_AD_BULK_MAX_ROWS = 500
+PLATFORM_AD_BULK_MAX_FILE_SIZE = 5 * 1024 * 1024
+PLATFORM_AD_BULK_MAX_UNCOMPRESSED_SIZE = 20 * 1024 * 1024
+
+
+class AdminPlatformAdvertisementBulkUploadSerializer(serializers.Serializer):
+    file = serializers.FileField()
+
+
+class AdminPlatformAdvertisementBulkResultSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    title = serializers.CharField()
+    destination_url = serializers.URLField()
+    status = serializers.CharField()
+
+
+class AdminPlatformAdvertisementBulkResponseSerializer(serializers.Serializer):
+    created_count = serializers.IntegerField()
+    advertisements = AdminPlatformAdvertisementBulkResultSerializer(many=True)
+
+
+def _validate_platform_ad_payload(data):
+    allowed = set(PLATFORM_AD_BULK_COLUMNS)
+    required = allowed - {'description'}
+    if set(data.keys()) - allowed or not required.issubset(data.keys()):
+        raise serializers.ValidationError({
+            'detail': 'Provide title, destination_url, duration_seconds, reward_per_view, budget, and max_impressions; description is optional.',
+        })
+    payload = {
+        'title': serializers.CharField(max_length=160, trim_whitespace=True).run_validation(data['title']),
+        'description': serializers.CharField(max_length=10000, allow_blank=True, required=False).run_validation(
+            data.get('description') if data.get('description') is not None else ''
+        ),
+        'destination_url': serializers.URLField(max_length=2048).run_validation(data['destination_url']),
+        'duration_seconds': serializers.IntegerField(min_value=1, max_value=3600).run_validation(data['duration_seconds']),
+        'reward_per_view': serializers.DecimalField(max_digits=20, decimal_places=8, min_value=0).run_validation(
+            data['reward_per_view']
+        ),
+        'budget': serializers.DecimalField(max_digits=20, decimal_places=8, min_value=0).run_validation(data['budget']),
+        'max_impressions': serializers.IntegerField(min_value=1, max_value=1000000).run_validation(data['max_impressions']),
+    }
+    if payload['reward_per_view'] <= 0 or payload['budget'] <= 0:
+        raise serializers.ValidationError({'detail': 'Reward and budget must be positive.'})
+    return payload
+
+
+def _read_platform_ad_bulk_rows(upload):
+    filename = str(upload.name or '').lower()
+    if not filename.endswith(('.xlsx', '.csv')):
+        raise serializers.ValidationError({'file': 'Upload an .xlsx Excel file or a .csv file exported from Excel.'})
+    if upload.size > PLATFORM_AD_BULK_MAX_FILE_SIZE:
+        raise serializers.ValidationError({'file': 'The upload may not exceed 5 MB.'})
+
+    content = upload.read(PLATFORM_AD_BULK_MAX_FILE_SIZE + 1)
+    if len(content) > PLATFORM_AD_BULK_MAX_FILE_SIZE:
+        raise serializers.ValidationError({'file': 'The upload may not exceed 5 MB.'})
+
+    if filename.endswith('.csv'):
+        try:
+            csv_content = content.decode('utf-8-sig')
+            try:
+                dialect = csv.Sniffer().sniff(csv_content[:4096], delimiters=',;\t')
+            except csv.Error:
+                dialect = csv.excel
+            reader = csv.reader(io.StringIO(csv_content, newline=''), dialect)
+            table = list(reader)
+        except (UnicodeDecodeError, csv.Error):
+            raise serializers.ValidationError({'file': 'The CSV file must be valid UTF-8.'})
+        if not table:
+            raise serializers.ValidationError({'file': 'The spreadsheet is empty.'})
+        headers = [str(value or '').strip() for value in table[0]]
+        raw_rows = [
+            (row_number, dict(zip(headers, values)))
+            for row_number, values in enumerate(table[1:], start=2)
+            if any(str(value or '').strip() for value in values)
+        ]
+    else:
+        from openpyxl import load_workbook
+        from openpyxl.utils.exceptions import InvalidFileException
+
+        workbook = None
+        try:
+            with ZipFile(io.BytesIO(content)) as archive:
+                files = archive.infolist()
+                if (
+                    len(files) > 1000
+                    or sum(item.file_size for item in files) > PLATFORM_AD_BULK_MAX_UNCOMPRESSED_SIZE
+                ):
+                    raise serializers.ValidationError({'file': 'The uncompressed Excel file may not exceed 20 MB.'})
+            workbook = load_workbook(io.BytesIO(content), read_only=True, data_only=False)
+            sheet = workbook.active
+            if sheet is None:
+                raise serializers.ValidationError({'file': 'The Excel file does not contain a worksheet.'})
+            if sheet.max_row is None or sheet.max_row < 1:
+                raise serializers.ValidationError({'file': 'The spreadsheet is empty.'})
+            if sheet.max_row > PLATFORM_AD_BULK_MAX_ROWS + 1:
+                raise serializers.ValidationError({'file': f'A spreadsheet may contain at most {PLATFORM_AD_BULK_MAX_ROWS} advertisements.'})
+            row_iterator = sheet.iter_rows(values_only=False)
+            header_cells = next(row_iterator, ())
+            headers = [str(cell.value or '').strip() for cell in header_cells]
+            raw_rows = []
+            for row_number, cells in enumerate(row_iterator, start=2):
+                if all(cell.value is None or str(cell.value).strip() == '' for cell in cells):
+                    continue
+                if any(cell.data_type == 'f' for cell in cells):
+                    raise serializers.ValidationError({'file': f'Formula cells are not allowed (row {row_number}). Enter values instead.'})
+                raw_rows.append((row_number, dict(zip(headers, (cell.value for cell in cells)))))
+        except serializers.ValidationError:
+            raise
+        except (BadZipFile, InvalidFileException, OSError, ParseError, ValueError, KeyError):
+            raise serializers.ValidationError({'file': 'The Excel file is invalid or could not be read.'})
+        finally:
+            if workbook is not None:
+                workbook.close()
+
+    if len(headers) != len(set(headers)):
+        raise serializers.ValidationError({'file': 'Column names must be unique.'})
+    missing_columns = set(PLATFORM_AD_BULK_COLUMNS) - set(headers)
+    if missing_columns:
+        raise serializers.ValidationError({
+            'file': f'Missing required columns: {", ".join(sorted(missing_columns))}.',
+        })
+    if len(raw_rows) > PLATFORM_AD_BULK_MAX_ROWS:
+        raise serializers.ValidationError({'file': f'A spreadsheet may contain at most {PLATFORM_AD_BULK_MAX_ROWS} advertisements.'})
+    if not raw_rows:
+        raise serializers.ValidationError({'file': 'Add at least one advertisement row below the header.'})
+    return raw_rows
 
 
 class AdminWithdrawalReviewView(APIView):
@@ -388,35 +531,7 @@ class AdminPlatformAdvertisementListCreateView(APIView):
         } for item in page])
 
     def post(self, request):
-        allowed = {
-            'title',
-            'description',
-            'destination_url',
-            'duration_seconds',
-            'reward_per_view',
-            'budget',
-            'max_impressions',
-        }
-        required = allowed - {'description'}
-        if set(request.data.keys()) - allowed or not required.issubset(request.data.keys()):
-            raise serializers.ValidationError({
-                'detail': 'Provide title, destination_url, duration_seconds, reward_per_view, budget, and max_impressions; description is optional.',
-            })
-        payload = {
-            'title': serializers.CharField(max_length=160, trim_whitespace=True).run_validation(request.data['title']),
-            'description': serializers.CharField(max_length=10000, allow_blank=True, required=False).run_validation(
-                request.data.get('description', '')
-            ),
-            'destination_url': serializers.URLField(max_length=2048).run_validation(request.data['destination_url']),
-            'duration_seconds': serializers.IntegerField(min_value=1, max_value=3600).run_validation(request.data['duration_seconds']),
-            'reward_per_view': serializers.DecimalField(max_digits=20, decimal_places=8, min_value=0).run_validation(
-                request.data['reward_per_view']
-            ),
-            'budget': serializers.DecimalField(max_digits=20, decimal_places=8, min_value=0).run_validation(request.data['budget']),
-            'max_impressions': serializers.IntegerField(min_value=1, max_value=1000000).run_validation(request.data['max_impressions']),
-        }
-        if payload['reward_per_view'] <= 0 or payload['budget'] <= 0:
-            raise serializers.ValidationError({'detail': 'Reward and budget must be positive.'})
+        payload = _validate_platform_ad_payload(request.data)
         ad = create_platform_advertisement(user=request.user, payload=payload, request=request)
         return Response({
             'id': str(ad.pk),
@@ -428,6 +543,47 @@ class AdminPlatformAdvertisementListCreateView(APIView):
             'max_impressions': ad.max_impressions,
             'status': ad.status,
             'created_at': ad.created_at,
+        }, status=201)
+
+
+class AdminPlatformAdvertisementBulkCreateView(APIView):
+    permission_classes = [IsStaffWithPermission]
+    required_permission = 'ptc.manage_platform_advertisements'
+    parser_classes = [MultiPartParser]
+
+    @extend_schema(
+        request=AdminPlatformAdvertisementBulkUploadSerializer,
+        responses={201: AdminPlatformAdvertisementBulkResponseSerializer},
+    )
+    def post(self, request):
+        uploaded_file = request.FILES.get('file')
+        if uploaded_file is None:
+            raise serializers.ValidationError({'file': 'Choose an Excel or CSV file to upload.'})
+
+        raw_rows = _read_platform_ad_bulk_rows(uploaded_file)
+        validated_rows = []
+        row_errors = []
+        for row_number, row in raw_rows:
+            try:
+                validated_rows.append(_validate_platform_ad_payload(row))
+            except serializers.ValidationError as error:
+                row_errors.append({'row': row_number, 'errors': error.detail})
+        if row_errors:
+            raise serializers.ValidationError({'rows': row_errors})
+
+        with transaction.atomic():
+            advertisements = [
+                create_platform_advertisement(user=request.user, payload=payload, request=request)
+                for payload in validated_rows
+            ]
+        return Response({
+            'created_count': len(advertisements),
+            'advertisements': [{
+                'id': str(ad.pk),
+                'title': ad.title,
+                'destination_url': ad.destination_url,
+                'status': ad.status,
+            } for ad in advertisements],
         }, status=201)
 
 

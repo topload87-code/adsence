@@ -48,15 +48,15 @@ const authenticatedUser = {
 
 const billingPeriods = [
   { billing_period: 'monthly', billing_period_label: 'Monthly', billing_period_months: 1, duration_days: 30, monthly_price: '99', original_price: '99', billing_discount_percent: '0', billing_discount_amount: '0', period_price: '99', currency: 'USD' },
-  { billing_period: 'quarterly', billing_period_label: 'Quarterly', billing_period_months: 3, duration_days: 90, monthly_price: '99', original_price: '297', billing_discount_percent: '5', billing_discount_amount: '14.85', period_price: '282.15', currency: 'USD' },
-  { billing_period: 'semi_annual', billing_period_label: 'Semi-Annual', billing_period_months: 6, duration_days: 180, monthly_price: '99', original_price: '594', billing_discount_percent: '11', billing_discount_amount: '65.34', period_price: '528.66', currency: 'USD' },
-  { billing_period: 'annual', billing_period_label: 'Annual', billing_period_months: 12, duration_days: 360, monthly_price: '99', original_price: '1188', billing_discount_percent: '22', billing_discount_amount: '261.36', period_price: '926.64', currency: 'USD' },
+  { billing_period: 'quarterly', billing_period_label: 'Quarterly', billing_period_months: 3, duration_days: 90, monthly_price: '99', original_price: '297', billing_discount_percent: '10', billing_discount_amount: '29.7', period_price: '267.3', currency: 'USD' },
+  { billing_period: 'semi_annual', billing_period_label: 'Semi-Annual', billing_period_months: 6, duration_days: 180, monthly_price: '99', original_price: '594', billing_discount_percent: '20', billing_discount_amount: '118.8', period_price: '475.2', currency: 'USD' },
+  { billing_period: 'annual', billing_period_label: 'Annual', billing_period_months: 12, duration_days: 360, monthly_price: '99', original_price: '1188', billing_discount_percent: '30', billing_discount_amount: '356.4', period_price: '831.6', currency: 'USD' },
 ];
 
 const plans = [
-  { id: 'plan-pro', code: 'google-pro', name: 'Google Pro', description: 'Pro access', price: '99', currency: 'USD', version: 1, features: { daily_limit: 42, duration_days: 30, billing_mode: 'one_time' }, billing_options: billingPeriods },
-  { id: 'plan-master', code: 'google-master', name: 'Google Master', description: 'Master access', price: '149', currency: 'USD', version: 1, features: { daily_limit: 84, duration_days: 30, billing_mode: 'one_time' }, billing_options: billingPeriods.map((option) => ({ ...option, monthly_price: '149', original_price: String(Number(option.original_price) * 149 / 99), period_price: String(Number(option.period_price) * 149 / 99) })) },
-  { id: 'plan-partner', code: 'google-partner', name: 'Google Partner', description: 'Partner access', price: '499', currency: 'USD', version: 1, features: { daily_limit: 168, duration_days: 30, billing_mode: 'one_time' }, billing_options: billingPeriods.map((option) => ({ ...option, monthly_price: '499', original_price: String(Number(option.original_price) * 499 / 99), period_price: String(Number(option.period_price) * 499 / 99) })) },
+  { id: 'plan-pro', code: 'google-pro', name: 'Google Pro', description: 'Pro access', price: '99', currency: 'USD', version: 1, features: { daily_limit: 42, duration_days: 30, billing_mode: 'one_time', referral_levels: 3 }, referral_bonus_rates: [{ level: 1, percentage: '5' }, { level: 2, percentage: '3' }, { level: 3, percentage: '2' }], billing_options: billingPeriods },
+  { id: 'plan-master', code: 'google-master', name: 'Google Master', description: 'Master access', price: '149', currency: 'USD', version: 1, features: { daily_limit: 84, duration_days: 30, billing_mode: 'one_time', referral_levels: 3 }, referral_bonus_rates: [{ level: 1, percentage: '5' }, { level: 2, percentage: '3' }, { level: 3, percentage: '2' }], billing_options: billingPeriods.map((option) => ({ ...option, monthly_price: '149', original_price: String(Number(option.original_price) * 149 / 99), period_price: String(Number(option.period_price) * 149 / 99) })) },
+  { id: 'plan-partner', code: 'google-partner', name: 'Google Partner', description: 'Partner access', price: '499', currency: 'USD', version: 1, features: { daily_limit: 168, duration_days: 30, billing_mode: 'one_time', referral_levels: 3 }, referral_bonus_rates: [{ level: 1, percentage: '5' }, { level: 2, percentage: '3' }, { level: 3, percentage: '2' }], billing_options: billingPeriods.map((option) => ({ ...option, monthly_price: '499', original_price: String(Number(option.original_price) * 499 / 99), period_price: String(Number(option.period_price) * 499 / 99) })) },
 ];
 
 const activeSubscription = {
@@ -67,6 +67,7 @@ const activeSubscription = {
     version: 1,
     currency: 'USD',
     features: { daily_limit: 84, billing_mode: 'one_time', duration_days: 30 },
+    referral_bonus_rates: [{ level: 1, percentage: '5' }, { level: 2, percentage: '3' }, { level: 3, percentage: '2' }],
   },
   status: 'active',
   purchased_at: '2026-03-01T10:00:00Z',
@@ -77,9 +78,9 @@ const activeSubscription = {
   billing_period_months: 3,
   duration_days: 90,
   monthly_price: '99.00000000',
-  charged_price: '282.15000000',
-  billing_discount_percent: '5',
-  billing_discount_amount: '14.85000000',
+  charged_price: '267.30000000',
+  billing_discount_percent: '10',
+  billing_discount_amount: '29.70000000',
   days_remaining: 10,
   progress_percent: 88.89,
   validity_remaining_percent: 11.11,
@@ -141,15 +142,16 @@ describe('plan billing and current subscription UI', () => {
     const card = within(planCard as HTMLElement);
 
     expect(card.getByText('$99')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /Quarterly.*Save 5%/ }));
+    expect(card.getByText('Plan referral bonus: Level 1: 5%, Level 2: 3%, Level 3: 2% (pending admin approval)')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Quarterly.*Save 10%/ }));
     expect(card.getByText('$297')).toBeInTheDocument();
-    expect(card.getByText('$282.15')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /Semi-Annual.*Save 11%/ }));
+    expect(card.getByText('$267.3')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Semi-Annual.*Save 20%/ }));
     expect(card.getByText('$594')).toBeInTheDocument();
-    expect(card.getByText('$528.66')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /Annual.*Save 22%/ }));
+    expect(card.getByText('$475.2')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Annual.*Save 30%/ }));
     expect(card.getByText('$1188')).toBeInTheDocument();
-    expect(card.getByText('$926.64')).toBeInTheDocument();
+    expect(card.getByText('$831.6')).toBeInTheDocument();
   });
 
   it('highlights an active plan and locks other plans', async () => {
@@ -161,7 +163,7 @@ describe('plan billing and current subscription UI', () => {
     expect(within(proCard as HTMLElement).getByText('CURRENT PLAN')).toBeInTheDocument();
     expect(within(proCard as HTMLElement).getByText('Quarterly · Active')).toBeInTheDocument();
     expect(within(proCard as HTMLElement).getByText('Validity: 90 Days')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Quarterly.*Save 5%/ })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: /Quarterly.*Save 10%/ })).toHaveAttribute('aria-pressed', 'true');
     expect(await screen.findByText(/Another plan cannot be purchased until it expires/)).toBeInTheDocument();
     const lockedButtons = screen.getAllByRole('button', { name: 'Purchase locked' });
     expect(lockedButtons).toHaveLength(2);
@@ -185,9 +187,9 @@ describe('plan billing and current subscription UI', () => {
       if (path === '/subscriptions/' && options?.method === 'POST') {
         purchasePayload = JSON.parse(options.body ?? '{}') as Record<string, unknown>;
         return {
-          charged_price: '282.15000000',
+          charged_price: '267.30000000',
           discount_amount: '0.00000000',
-          total_discount_amount: '14.85000000',
+          total_discount_amount: '29.70000000',
           billing_period_label: 'Quarterly',
         };
       }
@@ -196,7 +198,7 @@ describe('plan billing and current subscription UI', () => {
     renderWithProviders(<PlansPage />);
 
     await screen.findByRole('heading', { name: 'Google Pro' });
-    fireEvent.click(screen.getByRole('button', { name: /Quarterly.*Save 5%/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Quarterly.*Save 10%/ }));
     fireEvent.click(screen.getAllByRole('button', { name: 'Buy plan' })[0]);
     fireEvent.click(await screen.findByRole('button', { name: 'Confirm and pay' }));
 

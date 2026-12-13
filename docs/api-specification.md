@@ -99,6 +99,7 @@ Provider webhook endpoints must authenticate their provider signature, validate 
 | POST | `/ptc/click-sessions/{id}/complete/` | Same user/session + CSRF + idempotency | Validate timing/eligibility and post reward atomically |
 | GET | `/ptc/clicks/` | Authenticated | Own click history; optional `status` and `completed_today=true` filters |
 | GET | `/ptc/advertisements/mine/` | Authenticated | Own ads and status |
+| POST | `/admin/ptc/advertisements/bulk/` | Staff with `ptc.manage_platform_advertisements` | Publish up to 500 platform ads from `.xlsx` or Excel-exported `.csv`; requires `title`, `destination_url`, `description`, `duration_seconds`, `reward_per_view`, `budget`, and `max_impressions` columns. All rows are validated before any ads are created. |
 | GET | `/referrals/` | Authenticated | Own referral code and paginated referred-user list, privacy-filtered |
 | GET | `/commissions/` | Authenticated | Own commission history/status; optional `status` filter |
 | GET | `/admin/commissions/` | Staff with `commissions.view_commission` | Paginated commission queue; optional `status` filter |

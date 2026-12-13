@@ -131,6 +131,10 @@ type BillingOption = {
   period_price: string;
   currency: string;
 };
+type ReferralBonusRate = {
+  level: number;
+  percentage: string;
+};
 type Plan = {
   id: string;
   code: string;
@@ -140,6 +144,7 @@ type Plan = {
   currency: string;
   version: number;
   features: Record<string, unknown> | string[];
+  referral_bonus_rates: ReferralBonusRate[];
   billing_options: BillingOption[];
 };
 type CouponQuote = {
@@ -160,6 +165,7 @@ type CouponQuote = {
 function planFeatureList(
   features: Record<string, unknown> | string[],
   durationDays?: number | null,
+  referralBonusRates: ReferralBonusRate[] = [],
 ): string[] {
   const details = Array.isArray(features)
     ? features.filter((feature) => !/^Validity:\s/i.test(feature))
@@ -167,9 +173,14 @@ function planFeatureList(
       if (key === 'billing_mode') return [];
       if (key === 'duration_days') return [];
       if (key === 'daily_limit') return [`Daily Limit: ${String(value)} PTC`];
-      if (key === 'referral_levels') return [`Referral Bonus: Up to ${String(value)} Levels (rates not configured)`];
+      if (key === 'referral_levels') return [];
       return [`${key.replaceAll('_', ' ')}: ${String(value)}`];
     });
+  if (referralBonusRates.length) {
+    details.push(
+      `Plan referral bonus: ${referralBonusRates.map((rate) => `Level ${rate.level}: ${rate.percentage}%`).join(', ')} (pending admin approval)`,
+    );
+  }
   return durationDays ? [`Validity: ${durationDays} Days`, ...details] : details;
 }
 
@@ -202,7 +213,11 @@ function CurrentPlanCard({
       )}
       <Link className="button button--outline plan-cta" to="/user/dashboard#my-plan">View subscription details</Link>
       <ul>
-        {planFeatureList(subscription.plan.features ?? {}, subscription.duration_days).map((feature, index) => (
+        {planFeatureList(
+          subscription.plan.features ?? {},
+          subscription.duration_days,
+          subscription.plan.referral_bonus_rates,
+        ).map((feature, index) => (
           <li key={`${subscription.id}-${index}`}><Check size={16} />{feature}</li>
         ))}
       </ul>
@@ -435,7 +450,7 @@ function PlanCards({ compact = false }: { compact?: boolean }) {
             </Button>
           ) : <Link className="button button--solid plan-cta" to="/user/register">Get Started</Link>}
           <ul>
-            {planFeatureList(plan.features, period?.duration_days).map((feature, featureIndex) => <li key={`${plan.id}-${featureIndex}`}><Check size={16} />{feature}</li>)}
+            {planFeatureList(plan.features, period?.duration_days, plan.referral_bonus_rates).map((feature, featureIndex) => <li key={`${plan.id}-${featureIndex}`}><Check size={16} />{feature}</li>)}
           </ul>
         </article>;
       })}

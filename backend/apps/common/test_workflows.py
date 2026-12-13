@@ -1,10 +1,13 @@
 import time
+import io
 from datetime import timedelta
 from decimal import Decimal
 from unittest.mock import patch
 
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from django.utils import timezone
+from openpyxl import Workbook
 from rest_framework.test import APIClient
 
 from apps.accounts.models import User
@@ -15,6 +18,108 @@ from apps.ptc.services import review_advertisement
 from apps.referrals.models import Referral
 from apps.wallet.models import LedgerAccount, LedgerEntry, LedgerJournal
 from apps.wallet.services import account_balance, ensure_wallet, lock_wallet_accounts, post_journal, system_account
+
+
+@override_settings(
+    CACHES={'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache'}},
+    REST_FRAMEWORK={'DEFAULT_THROTTLE_CLASSES': []},
+)
+class AdminPlatformAdvertisementBulkImportTests(TestCase):
+    columns = (
+        'title',
+        'destination_url',
+        'description',
+        'duration_seconds',
+        'reward_per_view',
+        'budget',
+        'max_impressions',
+    )
+
+    def setUp(self):
+        admin = User.objects.create_superuser(
+            email='bulk-ad-admin@example.com',
+            password='StrongPassphrase#2026',
+            first_name='Bulk',
+            last_name='Admin',
+        )
+        self.client = APIClient()
+        self.client.force_authenticate(admin)
+
+    def upload_workbook(self, rows):
+        workbook = Workbook()
+        sheet = workbook.active
+        sheet.append(self.columns)
+        for row in rows:
+            sheet.append(row)
+        content = io.BytesIO()
+        workbook.save(content)
+        return SimpleUploadedFile(
+            'platform-ads.xlsx',
+            content.getvalue(),
+            content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        )
+
+    def test_bulk_import_publishes_one_hundred_ads_from_xlsx(self):
+        rows = [
+            [
+                f'Bulk ad {number}',
+                f'https://example.com/{number}',
+                '' if number == 1 else f'Description {number}',
+                15,
+                1,
+                10,
+                10,
+            ]
+            for number in range(1, 101)
+        ]
+
+        response = self.client.post(
+            '/api/v1/admin/ptc/advertisements/bulk/',
+            {'file': self.upload_workbook(rows)},
+            format='multipart',
+        )
+
+        self.assertEqual(response.status_code, 201, response.data)
+        self.assertEqual(response.data['created_count'], 100)
+        self.assertEqual(
+            Advertisement.objects.filter(is_platform_campaign=True).count(),
+            100,
+        )
+
+    def test_bulk_import_does_not_publish_any_ads_when_a_row_is_invalid(self):
+        response = self.client.post(
+            '/api/v1/admin/ptc/advertisements/bulk/',
+            {'file': self.upload_workbook([
+                ['Valid ad', 'https://example.com/valid', '', 15, 1, 10, 10],
+                ['Invalid ad', 'not-a-url', '', 15, 1, 10, 10],
+            ])},
+            format='multipart',
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(
+            Advertisement.objects.filter(is_platform_campaign=True).count(),
+            0,
+        )
+
+    def test_bulk_import_accepts_semicolon_delimited_excel_csv(self):
+        uploaded_file = SimpleUploadedFile(
+            'platform-ads.csv',
+            (
+                'title;destination_url;description;duration_seconds;reward_per_view;budget;max_impressions\n'
+                'CSV ad;https://example.com/csv;From Excel;15;1;10;10\n'
+            ).encode('utf-8'),
+            content_type='text/csv',
+        )
+
+        response = self.client.post(
+            '/api/v1/admin/ptc/advertisements/bulk/',
+            {'file': uploaded_file},
+            format='multipart',
+        )
+
+        self.assertEqual(response.status_code, 201, response.data)
+        self.assertEqual(response.data['created_count'], 1)
 
 
 class UserFinancialWorkflowsTests(TestCase):

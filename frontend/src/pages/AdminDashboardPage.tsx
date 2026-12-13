@@ -1,14 +1,16 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowDownToLine,
   ArrowUpFromLine,
   BadgeDollarSign,
+  FileDown,
   FileCheck2,
   Globe2,
   Headset,
   RefreshCw,
   ShieldCheck,
+  Upload,
   UsersRound,
 } from 'lucide-react';
 import { Button, EmptyState, Modal, Notice } from '../components/Primitives';
@@ -273,6 +275,16 @@ function compareDecimalAmounts(left: string, right: string): number | null {
   return firstUnits === secondUnits ? 0 : firstUnits < secondUnits ? -1 : 1;
 }
 
+function downloadPlatformAdvertisementTemplate() {
+  const content = '\uFEFFtitle,destination_url,description,duration_seconds,reward_per_view,budget,max_impressions\r\n';
+  const url = URL.createObjectURL(new Blob([content], { type: 'text/csv;charset=utf-8' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'platform-advertisements-template.csv';
+  link.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 0);
+}
+
 export function AdminDashboardPage() {
   const [tab, setTab] = useState<AdminTab>('overview');
   const [feedback, setFeedback] = useState<{ kind: 'error' | 'success'; message: string } | null>(null);
@@ -341,6 +353,9 @@ export function AdminDashboardPage() {
     max_impressions: '',
   });
   const [savingPlatformAd, setSavingPlatformAd] = useState(false);
+  const [platformAdBulkFile, setPlatformAdBulkFile] = useState<File | null>(null);
+  const [savingPlatformAdBulk, setSavingPlatformAdBulk] = useState(false);
+  const platformAdBulkFileInput = useRef<HTMLInputElement>(null);
   const [reviewReasons, setReviewReasons] = useState<Record<string, string>>({});
   const [reviewingAdId, setReviewingAdId] = useState<string | null>(null);
   const client = useQueryClient();
@@ -697,6 +712,34 @@ export function AdminDashboardPage() {
       setFeedback({ kind: 'error', message: getApiErrorMessage(error) });
     } finally {
       setSavingPlatformAd(false);
+    }
+  };
+
+  const createPlatformAdsFromFile = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setFeedback(null);
+    if (!platformAdBulkFile) {
+      setFeedback({ kind: 'error', message: 'Choose an Excel or CSV file first.' });
+      return;
+    }
+
+    setSavingPlatformAdBulk(true);
+    try {
+      const formData = new FormData();
+      formData.append('file', platformAdBulkFile);
+      const response = await apiRequest<{ created_count: number }>('/admin/ptc/advertisements/bulk/', {
+        method: 'POST',
+        body: formData,
+      });
+      setFeedback({ kind: 'success', message: `${response.created_count} platform advertisements published.` });
+      setPlatformAdBulkFile(null);
+      if (platformAdBulkFileInput.current) platformAdBulkFileInput.current.value = '';
+      await client.invalidateQueries({ queryKey: ['admin-platform-ads'] });
+      await client.invalidateQueries({ queryKey: ['admin-dashboard'] });
+    } catch (error) {
+      setFeedback({ kind: 'error', message: getApiErrorMessage(error) });
+    } finally {
+      setSavingPlatformAdBulk(false);
     }
   };
 
@@ -1438,6 +1481,27 @@ export function AdminDashboardPage() {
             <label>Total campaign budget (USD)<input type="number" min="0.00000001" step="0.00000001" required value={platformAdValues.budget} onChange={(event) => setPlatformAdValues((values) => ({ ...values, budget: event.target.value }))} /></label>
             <label>Maximum completed views<input type="number" min="1" max="1000000" step="1" required value={platformAdValues.max_impressions} onChange={(event) => setPlatformAdValues((values) => ({ ...values, max_impressions: event.target.value }))} /></label>
             <Button type="submit" busy={savingPlatformAd}><Globe2 size={17} /> Publish advertisement</Button>
+          </form>
+          <form className="admin-platform-ad-bulk" onSubmit={(event) => void createPlatformAdsFromFile(event)}>
+            <div className="admin-platform-ad-bulk-copy">
+              <h4>Bulk upload advertisements</h4>
+              <p>Upload an .xlsx Excel file or .csv exported from Excel (up to 500 rows, 5 MB). Each row creates one active ad with its own budget and reward; all rows must be valid before anything is published.</p>
+              <small>Required columns: title, destination_url, description, duration_seconds, reward_per_view, budget, max_impressions.</small>
+            </div>
+            <div className="admin-platform-ad-bulk-actions">
+              <Button type="button" variant="outline" onClick={downloadPlatformAdvertisementTemplate}><FileDown size={17} /> Download CSV template</Button>
+              <label className="admin-platform-ad-file">
+                <span>{platformAdBulkFile?.name ?? 'Choose .xlsx or .csv file'}</span>
+                <input
+                  ref={platformAdBulkFileInput}
+                  className="sr-only"
+                  type="file"
+                  accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv"
+                  onChange={(event) => setPlatformAdBulkFile(event.target.files?.[0] ?? null)}
+                />
+              </label>
+              <Button type="submit" busy={savingPlatformAdBulk} disabled={!platformAdBulkFile}><Upload size={17} /> Publish from file</Button>
+            </div>
           </form>
           {platformAds.isError ? <Notice kind="error">{getApiErrorMessage(platformAds.error)}</Notice> : null}
           {platformAds.isLoading ? <p role="status">Loading platform advertisements…</p> : null}
