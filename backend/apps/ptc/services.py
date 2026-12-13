@@ -416,7 +416,7 @@ def _expire_stale_clicks(*, now, user=None, advertisement_id=None, actor=None):
     if stale_ids:
         PTCClick.objects.filter(pk__in=stale_ids).update(status=PTCClick.Status.EXPIRED)
         for ad_id in sorted({click.advertisement_id for click in stale}, key=str):
-            ad = Advertisement.objects.select_for_update().select_related('funding_journal').filter(pk=ad_id).first()
+            ad = Advertisement.objects.select_for_update(of=('self',)).select_related('funding_journal').filter(pk=ad_id).first()
             if ad is not None:
                 _release_unspent_campaign_budget(ad=ad, actor=actor or user, now=now)
     return stale_ids
@@ -561,7 +561,7 @@ def start_click(*, user, advertisement_id, idempotency_key, request=None):
     if PTCClick.objects.filter(user=user, status=PTCClick.Status.STARTED).exists():
         raise StateConflict('Finish the current advertisement view before starting another.')
     _expire_stale_clicks(advertisement_id=advertisement_id, now=now, actor=user)
-    ad = Advertisement.objects.select_for_update().select_related('funding_journal').filter(
+    ad = Advertisement.objects.select_for_update(of=('self',)).select_related('funding_journal').filter(
         pk=advertisement_id,
         status=Advertisement.Status.ACTIVE,
     ).first()
@@ -698,7 +698,7 @@ def _complete_click_transaction(*, user, click_id, claim_token, idempotency_key,
     if not hmac.compare_digest(click.claim_token_hash, _token_hash(str(claim_token))):
         raise ValidationError({'claim_token': 'The click claim token is invalid.'})
     now = timezone.now()
-    ad = Advertisement.objects.select_for_update().select_related('funding_journal').get(
+    ad = Advertisement.objects.select_for_update(of=('self',)).select_related('funding_journal').get(
         pk=click.advertisement_id,
     )
     expires_at = click.expires_at or click.started_at + timedelta(
@@ -901,7 +901,7 @@ def _complete_click_transaction(*, user, click_id, claim_token, idempotency_key,
 def transition_advertisement(*, ad_id, actor, action, owner_id=None):
     now = timezone.now()
     _expire_stale_clicks(advertisement_id=ad_id, now=now, actor=actor)
-    ad = Advertisement.objects.select_for_update().select_related('funding_journal').filter(pk=ad_id).first()
+    ad = Advertisement.objects.select_for_update(of=('self',)).select_related('funding_journal').filter(pk=ad_id).first()
     if ad is None or (
         (owner_id is not None and (ad.owner_id != owner_id or ad.is_platform_campaign))
         or (owner_id is None and not ad.is_platform_campaign)
@@ -948,7 +948,7 @@ def transition_advertisement(*, ad_id, actor, action, owner_id=None):
 
 @transaction.atomic
 def review_advertisement(*, ad_id, reviewer, approved, reason='', request=None):
-    ad = Advertisement.objects.select_for_update().select_related('funding_journal').get(pk=ad_id)
+    ad = Advertisement.objects.select_for_update(of=('self',)).select_related('funding_journal').get(pk=ad_id)
     if ad.is_platform_campaign:
         raise StateConflict('Platform campaigns do not use customer advertisement review.')
     if ad.status != Advertisement.Status.PENDING:
