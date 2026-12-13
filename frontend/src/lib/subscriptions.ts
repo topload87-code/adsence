@@ -11,6 +11,7 @@ export type PlanSubscription = {
     version?: number;
     currency?: string;
     features?: Record<string, unknown>;
+    referral_bonus_rates?: { level: number; percentage: string }[];
   };
   status: SubscriptionStatus;
   purchased_at: string;

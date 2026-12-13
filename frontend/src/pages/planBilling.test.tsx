@@ -142,7 +142,7 @@ describe('plan billing and current subscription UI', () => {
     const card = within(planCard as HTMLElement);
 
     expect(card.getByText('$99')).toBeInTheDocument();
-    expect(card.getByText('Plan referral bonus: Level 1: 5%, Level 2: 3%, Level 3: 2% (pending admin approval)')).toBeInTheDocument();
+    expect(card.getByText(/Plan referral bonus: Level 1: 5%, Level 2: 3%, Level 3: 2% \(pending admin approval\)/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Quarterly.*Save 10%/ }));
     expect(card.getByText('$297')).toBeInTheDocument();
     expect(card.getByText('$267.3')).toBeInTheDocument();

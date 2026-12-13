@@ -12,11 +12,13 @@ from rest_framework.test import APIClient
 from apps.accounts.models import User
 from apps.audit.models import AuditEvent
 from apps.common.exceptions import InsufficientFunds, StateConflict
+from apps.commissions.models import Commission
 from apps.deposits.models import DepositRequest
 from apps.payment_providers.models import PaymentAttempt
 from apps.plans.models import Coupon, CouponRedemption, Plan, PlanGrant, PlanSubscription
 from apps.plans.services import grant_plan, revoke_plan_grant, subscribe
 from apps.ptc.services import click_access_summary
+from apps.referrals.models import Referral
 from apps.wallet.models import LedgerAccount, LedgerEntry, LedgerJournal
 from apps.wallet.services import ensure_wallet, lock_wallet_accounts, post_journal, system_account, wallet_balances
 
@@ -383,6 +385,11 @@ class FixedPlanTests(TestCase):
                 [option['period_price'] for option in item['billing_options']],
                 expected_prices[item['code']],
             )
+            self.assertEqual(item['referral_bonus_rates'], [
+                {'level': 1, 'percentage': '5'},
+                {'level': 2, 'percentage': '3'},
+                {'level': 3, 'percentage': '2'},
+            ])
 
     def test_purchase_debits_wallet_and_activates_plan_for_thirty_days(self):
         user = User.objects.create_user(
@@ -797,6 +804,69 @@ class CouponPurchaseTests(TestCase):
         self.assertEqual(subscription.plan_snapshot['coupon_code'], coupon.code)
         self.assertEqual(subscription.plan_snapshot['discount_amount'], '9.90000000')
         self.assertEqual(CouponRedemption.objects.filter(coupon=coupon).count(), 1)
+
+    def test_paid_plan_purchase_creates_three_level_pending_commissions_on_discounted_charge(self):
+        wallet = ensure_wallet(self.user, 'USD')
+        accounts = lock_wallet_accounts(wallet)
+        funding = system_account(
+            code=f'test:referral-plan-funding:{self.user.pk}',
+            currency='USD',
+            account_type=LedgerAccount.Type.ASSET,
+        )
+        post_journal(
+            journal_type='test_wallet_funding',
+            source_type='test',
+            source_id=str(self.user.pk),
+            actor=self.user,
+            lines=[
+                (funding, LedgerEntry.Side.DEBIT, Decimal('100.00')),
+                (accounts[LedgerAccount.Type.AVAILABLE], LedgerEntry.Side.CREDIT, Decimal('100.00')),
+            ],
+        )
+        ancestors = [
+            User.objects.create_user(
+                email=f'plan-referrer-{level}@example.com',
+                password='StrongPassphrase#2026',
+                first_name='Plan',
+                last_name=f'Referrer {level}',
+            )
+            for level in range(1, 4)
+        ]
+        downstream = self.user
+        for ancestor in ancestors:
+            Referral.objects.create(
+                referrer=ancestor,
+                referred_user=downstream,
+                referral_code_snapshot=f'plan-referrer-{ancestor.pk}',
+                status=Referral.Status.ACTIVE,
+            )
+            downstream = ancestor
+        Coupon.objects.create(
+            code='planreferral10',
+            discount_type=Coupon.DiscountType.PERCENTAGE,
+            discount_value=Decimal('10.00'),
+        )
+
+        response = self.client.post(
+            '/api/v1/subscriptions/',
+            {'plan_id': str(self.plan.pk), 'coupon_code': 'planreferral10'},
+            format='json',
+            HTTP_IDEMPOTENCY_KEY='plan-referral-commission-test',
+        )
+
+        self.assertEqual(response.status_code, 201, response.data)
+        self.assertEqual(response.data['charged_price'], '89.10000000')
+        commissions = list(Commission.objects.order_by('commission_type'))
+        self.assertEqual(
+            [(item.beneficiary_id, item.commission_type, item.rate_snapshot, item.amount, item.status) for item in commissions],
+            [
+                (ancestors[0].pk, 'plan_referral_level_1', Decimal('5'), Decimal('4.46'), Commission.Status.PENDING),
+                (ancestors[1].pk, 'plan_referral_level_2', Decimal('3'), Decimal('2.67'), Commission.Status.PENDING),
+                (ancestors[2].pk, 'plan_referral_level_3', Decimal('2'), Decimal('1.78'), Commission.Status.PENDING),
+            ],
+        )
+        self.assertTrue(all(item.rule_snapshot['base_amount'] == '89.10000000' for item in commissions))
+        self.assertTrue(all(item.ledger_journal_id is None for item in commissions))
 
     def test_insufficient_balance_reports_exact_deposit_shortfall(self):
         wallet = ensure_wallet(self.user, 'USD')

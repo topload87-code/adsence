@@ -29,7 +29,7 @@ No values below are guessed or enabled by this architecture. Each rule should ha
 | Rule group | Decisions required |
 |---|---|
 | Referral attribution | Referral code format, attribution window, self-referral/multiple-account rules, attribution changes, and privacy shown to referrers |
-| Commission | Rates by event/level/plan, fixed vs percentage, eligible event, caps, tiers, reversals, pending/vested timing, currency, and payout eligibility |
+| Commission | Plan referral rates are configured at 5%, 3%, and 2% for levels 1-3 on successful paid plan purchases, applied to the final wallet charge after discounts. Other referral events, caps, reversals, and vesting are not enabled. |
 | Commission lifecycle | When a commission becomes payable, handling source refunds/chargebacks, and whether changes apply prospectively only |
 
 ## Accounts, policies and support
@@ -71,14 +71,14 @@ The following versioned keys are read by server-side services. Decimal values ar
 | `ptc.click.reward`, `ptc.click.advertiser_charge` | Currency | Positive decimal amounts within configured currency precision |
 | `commission.<event>.percentage` | Currency | Explicit nonnegative decimal percentage for a server-defined event; eligibility and event mapping must be decided before any caller is enabled |
 
-Commission amount calculation also requires `currency.decimal_places` and `currency.rounding_mode`. A calculated commission snapshots its source amount and all rule versions; zero-value results are retained as void and cannot be paid. Payout requires staff approval and an `Idempotency-Key`, then credits the beneficiary wallet through a balanced ledger journal. Automatic referral attribution and commission generation remain disabled until the eligibility and event rules are approved.
+Plan referral commission calculation requires `currency.decimal_places` and `currency.rounding_mode`. The configured rules are `commission.plan_referral.level_1.percentage`, `commission.plan_referral.level_2.percentage`, and `commission.plan_referral.level_3.percentage` (USD defaults: 5, 3, and 2). For each successful paid plan purchase, active referrers up to three levels above the buyer receive pending commission records based on the final charged amount. Each record snapshots the source amount and rule version. Staff must approve and pay commissions through the existing workflow; payout requires an `Idempotency-Key` and credits the beneficiary wallet through a balanced ledger journal. Admin-granted plans, zero-charge purchases, and non-plan events do not generate these commissions. The existing fixed PTC referral reward is unchanged.
 
-Plan activation additionally requires administrator-authored plan `features` to specify `billing_mode: "one_time"` and a positive integer `duration_days`. Recurring billing is not implemented. Email-verification enforcement, referral attribution, commission eligibility/rates, attachment scanning/limits, and live payment processing remain unavailable until their business decisions and supporting integrations are supplied.
+Plan activation additionally requires administrator-authored plan `features` to specify `billing_mode: "one_time"` and a positive integer `duration_days`. Recurring billing is not implemented. Email-verification enforcement, referral attribution changes, commission reversals, attachment scanning/limits, and live payment processing remain unavailable until their business decisions and supporting integrations are supplied.
 
 ## Blocking decisions before implementation
 
 1. Confirm supported currencies and all deposit/withdrawal limits and fees.
-2. Define commission and referral eligibility/rates/levels.
+2. Define commission rates and eligibility for events other than paid plan purchases.
 3. Define PTC click reward, advertiser charge, qualifying duration, caps, and anti-abuse behavior.
 4. Specify plan pricing and subscription lifecycle.
 5. Confirm account verification, 2FA, payout review, and staff role policies.

@@ -52,7 +52,7 @@ const featureItems = [
   { title: 'Live Analytics', text: 'Stay in control of your financial journey with real-time analytics, giving you clear insights to maximize your earning potential.', icon: BarChart3 },
   { title: 'Google sign-in', text: 'Sign in with Google when OAuth is configured, or continue with your Adsenze email and password.', icon: BadgeCheck },
   { title: 'Ledger-based balances', text: 'Financial activity is recorded in your account ledger. Cryptocurrency deposits affect your balance only after staff approval.', icon: ShieldCheck },
-  { title: 'Referral Commissions', text: 'Multiply your wealth with multi-level referral commissions, rewarding you for every purchase and action within your network.', icon: UsersRound },
+  { title: 'Referral Commissions', text: 'Earn 5%, 3%, or 2% from successful plan purchases across three referral levels. Commissions require admin approval before payout.', icon: UsersRound },
   { title: 'Cryptocurrency requests', text: 'Submit a transaction ID for staff review; no funds are credited automatically and withdrawals are processed manually.', icon: Banknote },
   { title: '24/7 Support', text: 'Our dedicated technical and sales support team is available around the clock, ready to resolve your queries anytime.', icon: Headphones },
   { title: 'Thousands Of Ads Available', text: 'Never wait to earn access to a pool of advertisements with a steady flow of income opportunities.', icon: Globe2 },
