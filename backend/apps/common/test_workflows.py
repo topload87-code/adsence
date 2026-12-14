@@ -5,7 +5,9 @@ from decimal import Decimal
 from unittest.mock import patch
 
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.db import connection
 from django.test import TestCase, override_settings
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 from openpyxl import Workbook
 from rest_framework.test import APIClient
@@ -122,6 +124,10 @@ class AdminPlatformAdvertisementBulkImportTests(TestCase):
         self.assertEqual(response.data['created_count'], 1)
 
 
+@override_settings(
+    CACHES={'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache'}},
+    REST_FRAMEWORK={'DEFAULT_THROTTLE_CLASSES': []},
+)
 class UserFinancialWorkflowsTests(TestCase):
     def setUp(self):
         self.user = self._user('workflow-user@example.com')
@@ -347,13 +353,19 @@ class UserFinancialWorkflowsTests(TestCase):
         self.assertEqual(activated.status_code, 200, activated.data)
         ads = self.client.get('/api/v1/ptc/advertisements/').data['results']
         self.assertEqual(len(ads), 1)
-        session = self.client.post(
-            '/api/v1/ptc/click-sessions/',
-            {'advertisement_id': ads[0]['id']},
-            format='json',
-            HTTP_IDEMPOTENCY_KEY='workflow-click-start-1',
-        )
+        with CaptureQueriesContext(connection) as captured_queries:
+            session = self.client.post(
+                '/api/v1/ptc/click-sessions/',
+                {'advertisement_id': ads[0]['id']},
+                format='json',
+                HTTP_IDEMPOTENCY_KEY='workflow-click-start-1',
+            )
         self.assertEqual(session.status_code, 201)
+        if connection.vendor == 'postgresql':
+            self.assertTrue(any(
+                'FOR UPDATE OF "ptc_advertisement"' in query['sql']
+                for query in captured_queries.captured_queries
+            ))
         PTCClick.objects.filter(pk=session.data['id']).update(
             started_at=timezone.now() - timedelta(seconds=2),
         )
