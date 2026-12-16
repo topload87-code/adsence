@@ -676,6 +676,31 @@ def complete_click(*, user, click_id, claim_token, idempotency_key, request=None
 
 
 @transaction.atomic
+def cancel_click(*, user, click_id, claim_token):
+    User = get_user_model()
+    User.objects.select_for_update().get(pk=user.pk)
+    click = PTCClick.objects.select_for_update().filter(
+        pk=click_id,
+        user=user,
+    ).first()
+    if click is None:
+        raise StateConflict('This click session is unavailable.')
+    if not hmac.compare_digest(click.claim_token_hash, _token_hash(str(claim_token))):
+        raise ValidationError({'claim_token': 'The click claim token is invalid.'})
+    if click.status == PTCClick.Status.STARTED:
+        click.status = PTCClick.Status.EXPIRED
+        click.save(update_fields=['status'])
+        ad = Advertisement.objects.select_for_update(of=('self',)).select_related(
+            'funding_journal',
+        ).filter(pk=click.advertisement_id).first()
+        if ad is not None:
+            _release_unspent_campaign_budget(ad=ad, actor=user, now=timezone.now())
+    elif click.status != PTCClick.Status.EXPIRED:
+        raise StateConflict('This click session cannot be cancelled.')
+    return {'id': str(click.pk), 'status': click.status}, 200
+
+
+@transaction.atomic
 def _complete_click_transaction(*, user, click_id, claim_token, idempotency_key, request=None):
     User = get_user_model()
     User.objects.select_for_update().get(pk=user.pk)

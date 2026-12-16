@@ -14,6 +14,7 @@ from apps.business_rules.services import get_decimal_rule
 from apps.ptc.models import Advertisement, PTCClick
 from apps.ptc.services import (
     click_access_summary,
+    cancel_click,
     complete_click,
     create_advertisement,
     issue_advertisement_quote_token,
@@ -311,6 +312,19 @@ class ClickCompleteView(APIView):
             claim_token=request.data.get('claim_token'),
             idempotency_key=request.headers.get('Idempotency-Key'),
             request=request,
+        )
+        return Response(result, status=code)
+
+
+class ClickCancelView(APIView):
+    throttle_classes = [FailClosedScopedRateThrottle]
+    throttle_scope = 'ptc_click'
+
+    def post(self, request, click_id):
+        result, code = cancel_click(
+            user=request.user,
+            click_id=click_id,
+            claim_token=request.data.get('claim_token'),
         )
         return Response(result, status=code)
 

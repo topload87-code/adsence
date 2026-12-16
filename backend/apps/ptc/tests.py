@@ -2,6 +2,7 @@ import uuid
 from datetime import timedelta
 from decimal import Decimal
 
+from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.test import TestCase
 from django.utils import timezone
@@ -11,7 +12,7 @@ from apps.business_rules.services import get_decimal_rule, get_rule
 from apps.common.exceptions import StateConflict
 from apps.plans.models import Plan, PlanSubscription
 from apps.ptc.models import Advertisement, PTCClick
-from apps.ptc.services import _enforce_daily_plan_limit
+from apps.ptc.services import _enforce_daily_plan_limit, _token_hash, cancel_click
 from apps.wallet.models import LedgerJournal
 
 
@@ -26,6 +27,81 @@ class DefaultPtcRulesTests(TestCase):
         self.assertEqual(maximum, Decimal('1000.00'))
         self.assertEqual(durations.value['value'], [15, 30, 60])
         self.assertEqual(funding.value['value'], 'reserve_on_submission')
+
+
+class ClickCancellationTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(
+            email='ptc-cancel@example.com',
+            password='StrongPassphrase#2026',
+            first_name='PTC',
+            last_name='Viewer',
+        )
+        self.other_user = User.objects.create_user(
+            email='ptc-cancel-other@example.com',
+            password='StrongPassphrase#2026',
+            first_name='Other',
+            last_name='Viewer',
+        )
+        owner = User.objects.create_user(
+            email='ptc-cancel-advertiser@example.com',
+            password='StrongPassphrase#2026',
+            first_name='PTC',
+            last_name='Advertiser',
+        )
+        self.advertisement = Advertisement.objects.create(
+            owner=owner,
+            title='Cancellation test ad',
+            destination_url='https://example.com/',
+            duration_seconds=30,
+            budget=Decimal('1.00'),
+            currency='USD',
+        )
+        self.claim_token = 'test-claim-token'
+        self.click = PTCClick.objects.create(
+            user=self.user,
+            advertisement=self.advertisement,
+            claim_token_hash=_token_hash(self.claim_token),
+            started_at=timezone.now(),
+            currency='USD',
+        )
+
+    def test_cancel_marks_a_view_expired_and_is_idempotent(self):
+        result, status_code = cancel_click(
+            user=self.user,
+            click_id=self.click.pk,
+            claim_token=self.claim_token,
+        )
+
+        self.assertEqual(status_code, 200)
+        self.assertEqual(result['status'], PTCClick.Status.EXPIRED)
+        self.click.refresh_from_db()
+        self.assertEqual(self.click.status, PTCClick.Status.EXPIRED)
+
+        repeated_result, repeated_status = cancel_click(
+            user=self.user,
+            click_id=self.click.pk,
+            claim_token=self.claim_token,
+        )
+        self.assertEqual(repeated_status, 200)
+        self.assertEqual(repeated_result, result)
+
+    def test_cancel_requires_the_owner_and_valid_claim_token(self):
+        with self.assertRaises(StateConflict):
+            cancel_click(
+                user=self.other_user,
+                click_id=self.click.pk,
+                claim_token=self.claim_token,
+            )
+        with self.assertRaises(ValidationError):
+            cancel_click(
+                user=self.user,
+                click_id=self.click.pk,
+                claim_token='wrong-token',
+            )
+
+        self.click.refresh_from_db()
+        self.assertEqual(self.click.status, PTCClick.Status.STARTED)
 
 
 class DailyPlanLimitTests(TestCase):

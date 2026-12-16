@@ -4,7 +4,7 @@ import type { ReactElement } from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DashboardLayout, PublicLayout } from '../components/Layouts';
-import { DashboardPage, ProfilePage } from './AccountPages';
+import { DashboardPage, ProfilePage, PtcAdsPage } from './AccountPages';
 import { PlansPage } from './PublicPages';
 
 const mocks = vi.hoisted(() => ({
@@ -359,5 +359,88 @@ describe('authentication and settings navigation', () => {
     fireEvent.change(screen.getByLabelText(/First name/), { target: { value: 'Grace' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save profile' }));
     await waitFor(() => expect(screen.getByText('Profile updated.')).toBeInTheDocument());
+  });
+});
+
+describe('PTC advertisement viewing timer', () => {
+  it('starts on advertiser-link click and recalculates after returning to the tab', async () => {
+    const advertisement = {
+      id: 'ad-1',
+      title: 'Test advertisement',
+      description: 'Visit the advertiser.',
+      destination_url: 'https://example.com/',
+      duration_seconds: 30,
+      budget: '10',
+      currency: 'USD',
+      is_platform_campaign: false,
+      reward_per_view: '0.1',
+      max_impressions: 100,
+      status: 'active',
+      created_at: '2026-01-01T00:00:00Z',
+    };
+    let currentTime = Date.now();
+    let advertiserWindowClosed = false;
+    const nowSpy = vi.spyOn(Date, 'now').mockImplementation(() => currentTime);
+    const advertiserWindow = {
+      get closed() { return advertiserWindowClosed; },
+      opener: window,
+      focus: vi.fn(),
+      close: vi.fn(),
+    } as unknown as Window;
+    const openSpy = vi.spyOn(window, 'open').mockReturnValue(advertiserWindow);
+    vi.stubGlobal('crypto', { randomUUID: () => 'ptc-click-session-key' });
+    mocks.apiRequest.mockImplementation(async (path: string) => {
+      if (path.startsWith('/ptc/advertisements/')) {
+        return { count: 1, next: null, previous: null, results: [advertisement] };
+      }
+      if (path === '/ptc/access/') {
+        return { mode: 'free', daily_limit: null, completed_today: 0, remaining_today: 42, free_views_remaining: 42, requires_plan: false, active_view: false };
+      }
+      if (path === '/ptc/click-sessions/') {
+        return {
+          id: 'click-1',
+          advertisement_id: advertisement.id,
+          claim_token: 'claim-token',
+          started_at: new Date(currentTime).toISOString(),
+          duration_seconds: advertisement.duration_seconds,
+        };
+      }
+      if (path === '/ptc/click-sessions/click-1/cancel/') return { status: 'expired' };
+      return {};
+    });
+
+    try {
+      renderWithProviders(<PtcAdsPage />);
+      fireEvent.click(await screen.findByRole('button', { name: 'View advertisement' }));
+
+      expect(mocks.apiRequest).not.toHaveBeenCalledWith('/ptc/click-sessions/', expect.anything());
+      fireEvent.click(screen.getByRole('button', { name: 'Open advertisement and start timer' }));
+      await waitFor(() => {
+        expect(mocks.apiRequest).toHaveBeenCalledWith('/ptc/click-sessions/', expect.objectContaining({ method: 'POST' }));
+      });
+      expect(screen.getByText('Time remaining: 30s')).toBeInTheDocument();
+
+      fireEvent(window, new Event('blur'));
+      currentTime += 5000;
+      fireEvent(window, new Event('focus'));
+
+      expect(await screen.findByText('Time remaining: 25s')).toBeInTheDocument();
+      expect(screen.getByText(/Return to the advertiser page within/)).toBeInTheDocument();
+      currentTime += 5000;
+      fireEvent(window, new Event('focus'));
+      expect(screen.getByText('Time remaining: 25s')).toBeInTheDocument();
+
+      advertiserWindowClosed = true;
+      await waitFor(() => {
+        expect(mocks.apiRequest).toHaveBeenCalledWith(
+          '/ptc/click-sessions/click-1/cancel/',
+          expect.objectContaining({ method: 'POST' }),
+        );
+      });
+      expect(screen.getByText(/advertiser window was closed/)).toBeInTheDocument();
+    } finally {
+      nowSpy.mockRestore();
+      openSpy.mockRestore();
+    }
   });
 });
