@@ -1360,12 +1360,6 @@ export function PtcAdsPage() {
       return;
     }
     advertiserWindow.focus();
-    if (viewingStartedAtRef.current === null) {
-      didLeavePageRef.current = true;
-      viewingStartedAtRef.current = Date.now();
-      setIsViewingAd(true);
-      setReturnedEarly(false);
-    }
   };
   const dismissAd = () => {
     if (cancelling) return;

@@ -426,9 +426,19 @@ describe('PTC advertisement viewing timer', () => {
 
       expect(await screen.findByText('Time remaining: 25s')).toBeInTheDocument();
       expect(screen.getByText(/Return to the advertiser page within/)).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Return to advertiser page' }));
+      currentTime += 5000;
+      expect(screen.getByText('Time remaining: 25s')).toBeInTheDocument();
+      expect(advertiserWindow.focus).toHaveBeenCalled();
+
+      fireEvent(window, new Event('blur'));
       currentTime += 5000;
       fireEvent(window, new Event('focus'));
-      expect(screen.getByText('Time remaining: 25s')).toBeInTheDocument();
+      expect(screen.getByText('Time remaining: 20s')).toBeInTheDocument();
+
+      currentTime += 5000;
+      fireEvent(window, new Event('focus'));
+      expect(screen.getByText('Time remaining: 20s')).toBeInTheDocument();
 
       advertiserWindowClosed = true;
       await waitFor(() => {
