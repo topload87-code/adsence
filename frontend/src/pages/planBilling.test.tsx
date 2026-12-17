@@ -4,7 +4,8 @@ import type { ReactElement } from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DashboardLayout, PublicLayout } from '../components/Layouts';
-import { DashboardPage, ProfilePage, PtcAdsPage } from './AccountPages';
+import { ApiError } from '../lib/api';
+import { DashboardPage, DepositPage, ProfilePage, PtcAdsPage } from './AccountPages';
 import { PlansPage } from './PublicPages';
 
 const mocks = vi.hoisted(() => ({
@@ -16,10 +17,21 @@ const mocks = vi.hoisted(() => ({
 vi.mock('../lib/api', () => ({
   ApiError: class ApiError extends Error {
     code = '';
+    fieldErrors?: Record<string, unknown>;
+
+    constructor(message: string, _status: number, payload?: { error?: { code?: string; fields?: Record<string, unknown> } }) {
+      super(message);
+      this.code = payload?.error?.code ?? '';
+      this.fieldErrors = payload?.error?.fields;
+    }
   },
   apiRequest: mocks.apiRequest,
   getApiErrorMessage: (error: unknown) => error instanceof Error ? error.message : 'Request failed',
-  getApiFieldError: () => undefined,
+  getApiFieldError: (error: unknown, field: string) => {
+    if (!(error instanceof Error) || !('fieldErrors' in error)) return undefined;
+    const value = (error as Error & { fieldErrors?: Record<string, unknown> }).fieldErrors?.[field];
+    return typeof value === 'string' ? value : undefined;
+  },
   withQuery: (path: string, params: Record<string, string | number | undefined>) => {
     const query = new URLSearchParams();
     Object.entries(params).forEach(([key, value]) => {
@@ -209,6 +221,42 @@ describe('plan billing and current subscription UI', () => {
       billing_period: 'quarterly',
     });
     expect(screen.getByText(/Google Pro Quarterly plan purchased/)).toBeInTheDocument();
+  });
+
+  it('explains the deposited-balance portion and prefills only the remaining deposit amount', async () => {
+    vi.stubGlobal('crypto', { randomUUID: () => 'purchase-request-key' });
+    mocks.apiRequest.mockImplementation(async (path: string, options?: { method?: string }) => {
+      if (path.startsWith('/plans/')) return { count: plans.length, next: null, previous: null, results: plans };
+      if (path === '/subscriptions/' && options?.method === 'POST') {
+        throw new ApiError('Insufficient deposited balance', 409, {
+          error: {
+            code: 'insufficient_funds',
+            fields: {
+              required_amount: '99.00000000',
+              available_amount: '20.00000000',
+              deposit_amount: '79.00',
+              currency: 'USD',
+            },
+          },
+        });
+      }
+      if (path === '/deposits/options/') return { results: [] };
+      return { count: 0, next: null, previous: null, results: [] };
+    });
+    renderWithProviders(
+      <Routes>
+        <Route path="/" element={<PlansPage />} />
+        <Route path="/user/deposit" element={<DepositPage />} />
+      </Routes>,
+    );
+
+    await screen.findByRole('heading', { name: 'Google Pro' });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Buy plan' })[0]);
+    fireEvent.click(await screen.findByRole('button', { name: 'Confirm and pay' }));
+
+    expect(await screen.findByRole('heading', { name: 'Deposit funds' })).toBeInTheDocument();
+    expect(screen.getByText(/Your deposited wallet balance of \$20 will be applied.*remaining \$79.*Earnings and rewards will not be used/)).toBeInTheDocument();
+    expect(screen.getByLabelText('Deposit amount (USD)')).toHaveValue('79.00');
   });
 
   it('shows billing period, remaining validity, and daily usage on the dashboard', async () => {

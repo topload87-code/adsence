@@ -323,7 +323,7 @@ function PlanCards({ compact = false }: { compact?: boolean }) {
         kind: 'success',
         message: purchase.charged_price === '0'
           ? `${plan.name} ${purchase.billing_period_label} plan activated with no wallet charge.${savings}`
-          : `${plan.name} ${purchase.billing_period_label} plan purchased for ${formatCurrency(purchase.charged_price, plan.currency)} from your wallet.${savings}`,
+          : `${plan.name} ${purchase.billing_period_label} plan purchased for ${formatCurrency(purchase.charged_price, plan.currency)} from your deposited wallet balance.${savings}`,
       });
       void client.invalidateQueries({ queryKey: ['subscriptions'] });
       void client.invalidateQueries({ queryKey: ['subscription-history'] });
@@ -331,7 +331,16 @@ function PlanCards({ compact = false }: { compact?: boolean }) {
     } catch (error) {
       const depositAmount = getApiFieldError(error, 'deposit_amount');
       if (error instanceof ApiError && error.code === 'insufficient_funds' && depositAmount && /^\d+(\.\d{1,2})?$/.test(depositAmount)) {
-        navigate(`/user/deposit?amount=${encodeURIComponent(depositAmount)}`);
+        navigate(`/user/deposit?amount=${encodeURIComponent(depositAmount)}`, {
+          state: {
+            planPurchase: {
+              requiredAmount: getApiFieldError(error, 'required_amount') ?? '',
+              availableAmount: getApiFieldError(error, 'available_amount') ?? '0',
+              depositAmount,
+              currency: getApiFieldError(error, 'currency') ?? plan.currency,
+            },
+          },
+        });
         return;
       }
       setFeedback({ kind: 'error', message: getApiErrorMessage(error) });
@@ -458,7 +467,7 @@ function PlanCards({ compact = false }: { compact?: boolean }) {
     </div>
     {feedback && !selectedPlan ? <Notice kind={feedback.kind}>{feedback.message}</Notice> : null}
     <Notice className="plan-purchase-note">
-      Purchases are one-time charges to your available USD wallet balance. Plans are provided by Adsenze, are not an official Google product or partnership, and do not guarantee earnings. Referral bonuses are not calculated until commission rates are configured.
+      Purchases are one-time charges to your deposited USD wallet balance; earnings and rewards are not used toward plan purchases. Plans are provided by Adsenze, are not an official Google product or partnership, and do not guarantee earnings. Referral bonuses are not calculated until commission rates are configured.
     </Notice>
     {selectedPlan ? (
       <Modal title={`Purchase ${selectedPlan.name}`} onClose={() => {
@@ -471,7 +480,7 @@ function PlanCards({ compact = false }: { compact?: boolean }) {
         }
       }}>
         <p>
-          Your available wallet balance will be charged {formatCurrency(couponQuote?.final_price ?? currentPeriod(selectedPlan)?.period_price ?? selectedPlan.price, selectedPlan.currency)}.
+          Your deposited wallet balance will be charged {formatCurrency(couponQuote?.final_price ?? currentPeriod(selectedPlan)?.period_price ?? selectedPlan.price, selectedPlan.currency)}. Earnings and rewards cannot be used toward plan purchases.
           {' '}{couponQuote?.billing_period_label ?? currentPeriod(selectedPlan)?.billing_period_label ?? 'Monthly'} billing
           ({couponQuote?.billing_period_months ?? currentPeriod(selectedPlan)?.billing_period_months ?? 1} months; valid for {couponQuote?.duration_days ?? currentPeriod(selectedPlan)?.duration_days ?? 30} days).
           The billing-period discount is calculated from the monthly plan price; any coupon discount is applied afterward. Plans do not renew automatically.

@@ -19,7 +19,7 @@ import {
   Plus,
   UsersRound,
 } from 'lucide-react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { ApiTable } from '../components/ApiTable';
 import type { ApiColumn } from '../components/ApiTable';
 import { Button, EmptyState, Modal, Notice, PageTitle } from '../components/Primitives';
@@ -283,7 +283,26 @@ export function DashboardPage() {
 
 export function DepositPage() {
   const [step, setStep] = useState<'amount' | 'address' | 'transaction'>('amount');
+  const location = useLocation();
   const [searchParams] = useSearchParams();
+  const planPurchaseState = location.state && typeof location.state === 'object'
+    ? (location.state as { planPurchase?: unknown }).planPurchase
+    : null;
+  const planPurchase = planPurchaseState && typeof planPurchaseState === 'object'
+    ? planPurchaseState as Record<string, unknown>
+    : null;
+  const planPurchaseRequired = typeof planPurchase?.requiredAmount === 'string'
+    ? planPurchase.requiredAmount
+    : '';
+  const planPurchaseAvailable = typeof planPurchase?.availableAmount === 'string'
+    ? planPurchase.availableAmount
+    : '';
+  const planPurchaseDeposit = typeof planPurchase?.depositAmount === 'string'
+    ? planPurchase.depositAmount
+    : '';
+  const planPurchaseCurrency = typeof planPurchase?.currency === 'string'
+    ? planPurchase.currency
+    : 'USD';
   const requestedDepositAmount = searchParams.get('amount') ?? '';
   const [amount, setAmount] = useState(
     /^\d+(\.\d{1,2})?$/.test(requestedDepositAmount) && !/^0*\.?0*$/.test(requestedDepositAmount)
@@ -414,6 +433,11 @@ export function DepositPage() {
       >
         Deposit funds
       </PageTitle>
+      {planPurchaseRequired && planPurchaseAvailable && planPurchaseDeposit ? (
+        <Notice kind="info">
+          This plan costs {formatCurrency(planPurchaseRequired, planPurchaseCurrency)}. Your deposited wallet balance of {formatCurrency(planPurchaseAvailable, planPurchaseCurrency)} will be applied after the full payment is available; please deposit the remaining {formatCurrency(planPurchaseDeposit, planPurchaseCurrency)}. Earnings and rewards will not be used. After your deposit is approved, return to Plans to confirm the purchase.
+        </Notice>
+      ) : null}
       <section className="deposit-workflow" aria-label="Cryptocurrency deposit">
         <ol className="deposit-progress" aria-label="Deposit steps">
           <li className={step === 'amount' ? 'is-current' : 'is-complete'}><span>1</span><strong>Amount &amp; network</strong></li>
@@ -466,7 +490,7 @@ export function DepositPage() {
               </div>
               <span className="deposit-currency-tag">Credit currency · USD</span>
             </div>
-            {amount === requestedDepositAmount && requestedDepositAmount ? (
+            {amount === requestedDepositAmount && requestedDepositAmount && !planPurchaseRequired ? (
               <Notice>
                 Your plan purchase is short by {formatCurrency(requestedDepositAmount, 'USD')}. Request a deposit for this amount; after staff review credits it, return to Plans and confirm the purchase.
               </Notice>

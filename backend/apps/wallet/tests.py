@@ -9,12 +9,14 @@ from rest_framework.test import APIClient
 from apps.accounts.models import User
 from apps.audit.models import AuditEvent
 from apps.common.exceptions import IdempotencyConflict
+from apps.ptc.models import Advertisement
 from apps.wallet.models import LedgerAccount, LedgerEntry, LedgerJournal
 from apps.wallet.services import (
     account_balance,
     claim_idempotency,
     complete_idempotency,
     ensure_wallet,
+    externally_funded_balance,
     post_journal,
     reverse_journal,
 )
@@ -58,6 +60,62 @@ class WalletLedgerTests(TestCase):
         reversal = reverse_journal(journal=journal)
         self.assertEqual(reversal.state, LedgerJournal.State.POSTED)
         self.assertEqual(account_balance(self.available), Decimal('0.00'))
+
+    def test_campaign_refunds_restore_the_original_deposited_balance(self):
+        reserved = self.wallet.ledger_accounts.get(account_type=LedgerAccount.Type.RESERVED)
+        reward_account = LedgerAccount.objects.create(
+            code=f'test:reward:clearing:{self.user.pk}',
+            currency='USD',
+            account_type=LedgerAccount.Type.ASSET,
+        )
+        post_journal(
+            journal_type='crypto_deposit_manual_credit',
+            source_type='deposit_request',
+            source_id='deposit-1',
+            lines=[
+                (self.clearing, LedgerEntry.Side.DEBIT, Decimal('20.00')),
+                (self.available, LedgerEntry.Side.CREDIT, Decimal('20.00')),
+            ],
+        )
+        post_journal(
+            journal_type='ptc_click_reward',
+            source_type='test',
+            source_id='reward-1',
+            lines=[
+                (reward_account, LedgerEntry.Side.DEBIT, Decimal('70.00')),
+                (self.available, LedgerEntry.Side.CREDIT, Decimal('70.00')),
+            ],
+        )
+        advertisement = Advertisement.objects.create(
+            owner=self.user,
+            title='Funded test campaign',
+            destination_url='https://example.com/',
+            duration_seconds=30,
+            budget=Decimal('90.00'),
+            currency='USD',
+        )
+        reservation = post_journal(
+            journal_type='ptc_ad_budget_reservation',
+            source_type='ptc_advertisement',
+            source_id=advertisement.pk,
+            lines=[
+                (self.available, LedgerEntry.Side.DEBIT, Decimal('90.00')),
+                (reserved, LedgerEntry.Side.CREDIT, Decimal('90.00')),
+            ],
+        )
+        advertisement.funding_journal = reservation
+        advertisement.save(update_fields=['funding_journal'])
+        post_journal(
+            journal_type='ptc_ad_budget_release',
+            source_type='ptc_advertisement',
+            source_id=advertisement.pk,
+            lines=[
+                (reserved, LedgerEntry.Side.DEBIT, Decimal('80.00')),
+                (self.available, LedgerEntry.Side.CREDIT, Decimal('80.00')),
+            ],
+        )
+
+        self.assertEqual(externally_funded_balance(self.wallet, available_account=self.available), Decimal('10.00'))
 
     def test_unbalanced_journal_is_rejected(self):
         with self.assertRaises(ValidationError):

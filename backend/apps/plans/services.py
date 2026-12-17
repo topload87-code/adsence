@@ -17,6 +17,7 @@ from apps.wallet.services import (
     canonical_request_hash,
     claim_idempotency,
     complete_idempotency,
+    externally_funded_balance,
     lock_wallet_accounts,
     post_journal,
     system_account,
@@ -176,7 +177,7 @@ def _raise_insufficient_funds(*, required, available, currency):
     shortfall = required - available
     deposit_amount = shortfall.quantize(DEPOSIT_QUANTUM, rounding=ROUND_CEILING)
     raise InsufficientFunds(detail={
-        'detail': f'Your available {currency} balance is insufficient to purchase this plan.',
+        'detail': f'Your deposited {currency} balance is insufficient to purchase this plan.',
         'required_amount': str(required),
         'available_amount': str(available),
         'shortfall': str(shortfall),
@@ -244,15 +245,18 @@ def subscribe(*, user, plan, idempotency_key, coupon_code=None, billing_period='
     journal = None
     if charged_price > 0:
         wallet = user.wallets.filter(currency=plan.currency).first()
-        available_balance = Decimal('0')
+        deposited_balance = Decimal('0')
         accounts = None
         if wallet is not None:
             accounts = lock_wallet_accounts(wallet)
-            available_balance = account_balance(accounts[LedgerAccount.Type.AVAILABLE])
-        if available_balance < charged_price:
+            deposited_balance = externally_funded_balance(
+                wallet,
+                available_account=accounts[LedgerAccount.Type.AVAILABLE],
+            )
+        if deposited_balance < charged_price:
             _raise_insufficient_funds(
                 required=charged_price,
-                available=available_balance,
+                available=deposited_balance,
                 currency=plan.currency,
             )
         available = accounts[LedgerAccount.Type.AVAILABLE]
