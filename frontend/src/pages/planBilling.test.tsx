@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DashboardLayout, PublicLayout } from '../components/Layouts';
 import { ApiError } from '../lib/api';
 import { DashboardPage, DepositPage, ProfilePage, PtcAdsPage } from './AccountPages';
-import { PlansPage } from './PublicPages';
+import { HomePage, PlansPage } from './PublicPages';
 
 const mocks = vi.hoisted(() => ({
   apiRequest: vi.fn(),
@@ -320,7 +320,7 @@ describe('plan billing and current subscription UI', () => {
 });
 
 describe('authentication and settings navigation', () => {
-  it('shows login and registration actions for a logged-out homepage', async () => {
+  it('shows login actions for a logged-out homepage', async () => {
     mocks.useAuth.mockReturnValue({
       user: null,
       isLoading: false,
@@ -331,26 +331,36 @@ describe('authentication and settings navigation', () => {
     renderWithProviders(
       <Routes>
         <Route element={<PublicLayout />}>
-          <Route path="/" element={<div>Home content</div>} />
+          <Route path="/" element={<HomePage />} />
         </Route>
       </Routes>,
     );
 
-    expect(screen.getByRole('link', { name: 'Login' })).toHaveAttribute('href', '/user/login');
-    expect(screen.getByRole('link', { name: 'Get Started' })).toHaveAttribute('href', '/user/register');
+    await screen.findByRole('heading', { name: /Advertising and Publisher Tools by Adsenze/ });
+    expect(screen.getAllByRole('link', { name: 'Login' })).toHaveLength(2);
+    screen.getAllByRole('link', { name: 'Login' }).forEach((link) => {
+      expect(link).toHaveAttribute('href', '/user/login');
+    });
+    expect(screen.getAllByRole('link', { name: 'Get Started' }).some((link) => (
+      link.getAttribute('href') === '/plans'
+    ))).toBe(true);
   });
 
-  it('uses the dashboard destination for authenticated homepage actions', async () => {
+  it('replaces the homepage login action with the dashboard for authenticated users', async () => {
     renderWithProviders(
       <Routes>
         <Route element={<PublicLayout />}>
-          <Route path="/" element={<div>Home content</div>} />
+          <Route path="/" element={<HomePage />} />
         </Route>
       </Routes>,
     );
 
+    await screen.findByRole('heading', { name: /Advertising and Publisher Tools by Adsenze/ });
     expect(screen.queryByRole('link', { name: 'Login' })).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Dashboard' })).toHaveAttribute('href', '/user/dashboard');
+    expect(screen.getAllByRole('link', { name: 'Dashboard' })).toHaveLength(2);
+    screen.getAllByRole('link', { name: 'Dashboard' }).forEach((link) => {
+      expect(link).toHaveAttribute('href', '/user/dashboard');
+    });
     expect(screen.getByRole('link', { name: 'Open Dashboard' })).toHaveAttribute('href', '/user/dashboard');
   });
 

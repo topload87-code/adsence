@@ -517,6 +517,8 @@ function FaqSection() {
 }
 
 export function HomePage() {
+  const { user, isLoading } = useAuth();
+
   return (
     <>
       <section className="home-hero content-width">
@@ -530,7 +532,11 @@ export function HomePage() {
           </p>
           <div className="hero-actions">
             <Link className="button button--solid" to="/plans">Get Started</Link>
-            <Link className="button button--outline" to="/user/login">Login</Link>
+            {!isLoading ? (
+              <Link className="button button--outline" to={user ? '/user/dashboard' : '/user/login'}>
+                {user ? 'Dashboard' : 'Login'}
+              </Link>
+            ) : null}
           </div>
         </div>
         <HeroArtwork />
