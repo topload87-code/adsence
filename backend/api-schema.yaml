@@ -2294,6 +2294,34 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
+  /api/v1/ptc/click-sessions/{click_id}/cancel/:
+    post:
+      operationId: post_api_v1_ptc_click_sessions_click_id_cancel
+      parameters:
+      - in: path
+        name: click_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: {}
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/v1/ptc/clicks/:
     get:
       operationId: get_api_v1_ptc_clicks

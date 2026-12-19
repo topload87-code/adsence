@@ -13,11 +13,8 @@ import {
   Clock3,
   CreditCard,
   Globe2,
-  Headphones,
-  MapPin,
   MousePointer2,
   Newspaper,
-  PhoneCall,
   ShieldCheck,
   UsersRound,
 } from 'lucide-react';
@@ -27,73 +24,44 @@ import { ApiError, apiRequest, getApiErrorMessage, getApiFieldError, withQuery, 
 import { useAuth } from '../lib/auth';
 import { formatCurrency } from '../lib/money';
 import { useCurrentSubscription, type PlanSubscription } from '../lib/subscriptions';
-import bosch from '../../../site_k/images/bosch.png';
-import cucci from '../../../site_k/images/cucci.png';
-import monday from '../../../site_k/images/monday.png';
-import nestle from '../../../site_k/images/nestel.png';
-import nvidia from '../../../site_k/images/nvidia.png';
-import newYorkTimes from '../../../site_k/images/the new hork nimes.png';
-import webflow from '../../../site_k/images/webflow.png';
-import wix from '../../../site_k/images/wix.png';
-
-const partnerLogos = [
-  { src: wix, alt: 'Wix' },
-  { src: webflow, alt: 'Webflow' },
-  { src: newYorkTimes, alt: 'The New York Times' },
-  { src: bosch, alt: 'Bosch' },
-  { src: nestle, alt: 'Nestle' },
-  { src: nvidia, alt: 'NVIDIA' },
-  { src: monday, alt: 'monday.com' },
-  { src: cucci, alt: 'Gucci' },
-];
 
 const featureItems = [
-  { title: 'Payment options', text: 'Use the cryptocurrency networks currently enabled on the deposit page. Each request is manually reviewed before funds are credited.', icon: CreditCard },
-  { title: 'Live Analytics', text: 'Stay in control of your financial journey with real-time analytics, giving you clear insights to maximize your earning potential.', icon: BarChart3 },
-  { title: 'Google sign-in', text: 'Sign in with Google when OAuth is configured, or continue with your Adsenze email and password.', icon: BadgeCheck },
-  { title: 'Ledger-based balances', text: 'Financial activity is recorded in your account ledger. Cryptocurrency deposits affect your balance only after staff approval.', icon: ShieldCheck },
-  { title: 'Referral Commissions', text: 'Earn 5%, 3%, or 2% from successful plan purchases across three referral levels. Commissions require admin approval before payout.', icon: UsersRound },
-  { title: 'Cryptocurrency requests', text: 'Submit a transaction ID for staff review; no funds are credited automatically and withdrawals are processed manually.', icon: Banknote },
-  { title: '24/7 Support', text: 'Our dedicated technical and sales support team is available around the clock, ready to resolve your queries anytime.', icon: Headphones },
-  { title: 'Thousands Of Ads Available', text: 'Never wait to earn access to a pool of advertisements with a steady flow of income opportunities.', icon: Globe2 },
+  { title: 'Pay-to-click advertising', text: 'Browse eligible campaigns and review each advertisement’s terms before participating.', icon: MousePointer2 },
+  { title: 'Publisher plans', text: 'Compare plan features, prices, and billing periods before making a one-time purchase.', icon: BarChart3 },
+  { title: 'Account activity', text: 'Review wallet transactions, plan details, and referral activity from your account.', icon: BadgeCheck },
+  { title: 'Ledger-based balances', text: 'Wallet activity is recorded in a ledger. Deposits are credited only after staff review.', icon: Banknote },
+  { title: 'Referral program', text: 'Review referral activity and any eligible commissions in your account; payouts require review.', icon: UsersRound },
+  { title: 'Manual payment review', text: 'Cryptocurrency deposit requests are reviewed by staff before funds are credited.', icon: CreditCard },
+  { title: 'Account security', text: 'Protect your account with a unique password and optional two-factor authentication.', icon: ShieldCheck },
+  { title: 'Campaign availability', text: 'Available advertisements and participation terms may vary by campaign and account.', icon: Globe2 },
 ];
 
 const faqs = [
   {
     question: 'How can I get started with Adsenze?',
-    answer: 'Create an account to explore the platform. Account and plan actions require the connected service.',
+    answer: 'Create an account, review the available campaigns and plan details, and check the terms before participating or purchasing.',
   },
   {
     question: 'How do advertisements work?',
-    answer: 'Eligible advertisements and their terms are provided by the platform when the PTC service is available.',
+    answer: 'The platform lists eligible pay-to-click campaigns. Availability and participation requirements depend on each campaign.',
   },
   {
     question: 'How are payments handled?',
-    answer: 'Available payment methods, fees, and limits are shown by the service and may depend on your account.',
+    answer: 'Deposit requests are reviewed manually before funds are credited. Withdrawal requirements and request status are shown in your account.',
   },
   {
     question: 'Where can I get help?',
-    answer: 'Sign in and open a support ticket, or send a message through the contact form.',
+    answer: 'Use the contact form or sign in to create a support ticket.',
   },
   {
     question: 'Can I review my activity?',
-    answer: 'The account area is designed to show your own transactions and activity when connected to the API.',
+    answer: 'Your account includes available wallet transactions, plan details, and referral activity.',
   },
   {
     question: 'How can I protect my account?',
     answer: 'Use a unique password and enable two-factor authentication in your account security settings.',
   },
 ];
-
-function LogoStrip() {
-  return (
-    <div className="partner-strip" aria-label="Featured brands">
-      {partnerLogos.map((logo) => (
-        <img key={logo.alt} src={logo.src} alt={logo.alt} loading="lazy" />
-      ))}
-    </div>
-  );
-}
 
 function SectionHeading({ eyebrow, children }: { eyebrow?: string; children: ReactNode }) {
   return (
@@ -323,7 +291,7 @@ function PlanCards({ compact = false }: { compact?: boolean }) {
         kind: 'success',
         message: purchase.charged_price === '0'
           ? `${plan.name} ${purchase.billing_period_label} plan activated with no wallet charge.${savings}`
-          : `${plan.name} ${purchase.billing_period_label} plan purchased for ${formatCurrency(purchase.charged_price, plan.currency)} from your wallet.${savings}`,
+          : `${plan.name} ${purchase.billing_period_label} plan purchased for ${formatCurrency(purchase.charged_price, plan.currency)} from your deposited wallet balance.${savings}`,
       });
       void client.invalidateQueries({ queryKey: ['subscriptions'] });
       void client.invalidateQueries({ queryKey: ['subscription-history'] });
@@ -331,7 +299,16 @@ function PlanCards({ compact = false }: { compact?: boolean }) {
     } catch (error) {
       const depositAmount = getApiFieldError(error, 'deposit_amount');
       if (error instanceof ApiError && error.code === 'insufficient_funds' && depositAmount && /^\d+(\.\d{1,2})?$/.test(depositAmount)) {
-        navigate(`/user/deposit?amount=${encodeURIComponent(depositAmount)}`);
+        navigate(`/user/deposit?amount=${encodeURIComponent(depositAmount)}`, {
+          state: {
+            planPurchase: {
+              requiredAmount: getApiFieldError(error, 'required_amount') ?? '',
+              availableAmount: getApiFieldError(error, 'available_amount') ?? '0',
+              depositAmount,
+              currency: getApiFieldError(error, 'currency') ?? plan.currency,
+            },
+          },
+        });
         return;
       }
       setFeedback({ kind: 'error', message: getApiErrorMessage(error) });
@@ -458,7 +435,7 @@ function PlanCards({ compact = false }: { compact?: boolean }) {
     </div>
     {feedback && !selectedPlan ? <Notice kind={feedback.kind}>{feedback.message}</Notice> : null}
     <Notice className="plan-purchase-note">
-      Purchases are one-time charges to your available USD wallet balance. Plans are provided by Adsenze, are not an official Google product or partnership, and do not guarantee earnings. Referral bonuses are not calculated until commission rates are configured.
+      Purchases are one-time charges to your deposited USD wallet balance; earnings and rewards are not used toward plan purchases. Plans are provided by Adsenze, are not an official Google product or partnership, and do not guarantee earnings. Referral bonuses are not calculated until commission rates are configured.
     </Notice>
     {selectedPlan ? (
       <Modal title={`Purchase ${selectedPlan.name}`} onClose={() => {
@@ -471,7 +448,7 @@ function PlanCards({ compact = false }: { compact?: boolean }) {
         }
       }}>
         <p>
-          Your available wallet balance will be charged {formatCurrency(couponQuote?.final_price ?? currentPeriod(selectedPlan)?.period_price ?? selectedPlan.price, selectedPlan.currency)}.
+          Your deposited wallet balance will be charged {formatCurrency(couponQuote?.final_price ?? currentPeriod(selectedPlan)?.period_price ?? selectedPlan.price, selectedPlan.currency)}. Earnings and rewards cannot be used toward plan purchases.
           {' '}{couponQuote?.billing_period_label ?? currentPeriod(selectedPlan)?.billing_period_label ?? 'Monthly'} billing
           ({couponQuote?.billing_period_months ?? currentPeriod(selectedPlan)?.billing_period_months ?? 1} months; valid for {couponQuote?.duration_days ?? currentPeriod(selectedPlan)?.duration_days ?? 30} days).
           The billing-period discount is calculated from the monthly plan price; any coupon discount is applied afterward. Plans do not renew automatically.
@@ -516,8 +493,8 @@ function FaqSection() {
           <h2>Frequently Asked <mark>Questions</mark></h2>
           <p>Frequently Asked Questions</p>
         </div>
-        <p className="faq-contact">Couldn’t find what you were looking for? Write to us at<br />
-          <a href="mailto:Adsenze@Google.com">Adsenze@Google.com</a>
+        <p className="faq-contact">Couldn’t find what you were looking for?<br />
+        <Link to="/contact">Contact Adsenze</Link>
         </p>
       </div>
       <div className="faq-list">
@@ -540,45 +517,51 @@ function FaqSection() {
 }
 
 export function HomePage() {
+  const { user, isLoading } = useAuth();
+
   return (
     <>
       <section className="home-hero content-width">
         <div className="home-hero-copy">
-          <p className="eyebrow">You Are <MousePointer2 size={16} /></p>
-          <h1>1 Click Away From Making <mark>Money</mark></h1>
+          <p className="eyebrow">Pay-to-click advertising <MousePointer2 size={16} /></p>
+          <h1>Advertising and Publisher Tools by <mark>Adsenze</mark></h1>
           <p className="hero-description">
-            Turn your clicks into cash with our trusted PTP website. Experience a reliable and
-            transparent system that rewards your engagement and dedication.
+            Explore eligible pay-to-click campaigns, compare publisher plans, and review your
+            account activity. Campaign availability and rewards follow their published terms;
+            purchasing a plan does not guarantee income.
           </p>
           <div className="hero-actions">
             <Link className="button button--solid" to="/plans">Get Started</Link>
-            <Link className="button button--outline" to="/user/login">Login</Link>
+            {!isLoading ? (
+              <Link className="button button--outline" to={user ? '/user/dashboard' : '/user/login'}>
+                {user ? 'Dashboard' : 'Login'}
+              </Link>
+            ) : null}
           </div>
         </div>
         <HeroArtwork />
       </section>
-      <LogoStrip />
       <section className="home-about content-width">
         <div className="home-about-copy">
           <p className="eyebrow">About Us</p>
-          <h2><mark>The Power of Adsenze:</mark> Providing Financial Opportunities at Your Fingertips</h2>
-          <p>Welcome to Adsenze, the premier platform that connects users with valuable earning opportunities. With our innovative PTP system, you can effortlessly monetize your time and earn money by simply clicking on ads.</p>
+          <h2><mark>Adsenze</mark> connects advertisers and publishers</h2>
+          <p>Adsenze provides tools for pay-to-click campaigns, publisher plans, and account activity. Review campaign and payment terms before participating. Rewards depend on eligibility and campaign conditions; plan purchases do not guarantee earnings.</p>
           <div className="mini-feature-grid">
-            <div><BadgeCheck /><h3>Trusted Global Partnership</h3><p>Benefit from our exclusive collaborations with worldwide brands.</p></div>
-            <div><Globe2 /><h3>Earn With Every Interaction</h3><p>Transform your everyday clicks and views into real cash rewards.</p></div>
-            <div><BarChart3 /><h3>High Return Investment Packages</h3><p>Packages are designed to deliver returns over a set period.</p></div>
-            <div><ShieldCheck /><h3>Transparent, Secure Payouts</h3><p>Experience a secure payment process for your activity.</p></div>
+            <div><BadgeCheck /><h3>Campaign details</h3><p>Review participation requirements and terms for each available advertisement.</p></div>
+            <div><Globe2 /><h3>Publisher activity</h3><p>Check available campaign and account information in one place.</p></div>
+            <div><BarChart3 /><h3>Plan options</h3><p>Compare published plan features, pricing, and billing periods.</p></div>
+            <div><ShieldCheck /><h3>Reviewed payments</h3><p>Deposit requests are manually reviewed before wallet credit.</p></div>
           </div>
           <Link className="button button--solid" to="/about">Get Started</Link>
         </div>
-        <div className="about-art" role="img" aria-label="Temporary illustration for Adsenze advertising">
+        <div className="about-art" role="img" aria-label="Illustration of the Adsenze advertising platform">
           <div className="about-art-screen"><MousePointer2 size={40} /><span>Ad</span></div>
           <Banknote className="about-art-note" size={64} />
         </div>
       </section>
       <section className="home-features content-width">
         <div className="features-heading">
-          <SectionHeading eyebrow="Our Features">Revolutionary Breaks On<br /> Outsource Incomes Why?</SectionHeading>
+          <SectionHeading eyebrow="Platform features">Tools for advertising and publishing</SectionHeading>
           <Link className="button button--solid" to="/user/register">Join Us Now</Link>
         </div>
         <div className="features-grid">
@@ -591,18 +574,8 @@ export function HomePage() {
         </div>
       </section>
       <section className="home-plans content-width">
-        <SectionHeading eyebrow="Our Best Plans">Unleash Your Earning Power</SectionHeading>
+        <SectionHeading eyebrow="Plans and billing">Available publisher plans</SectionHeading>
         <PlanCards compact />
-      </section>
-      <section className="stats-band">
-        <div className="stats-inner content-width">
-          <h2>Platform activity</h2>
-          <EmptyState title="No public activity metrics are available" description="Published platform statistics will be shown here when supplied by the service." />
-        </div>
-      </section>
-      <section className="testimonials content-width">
-        <SectionHeading eyebrow="Our New Players This Week">Checkout</SectionHeading>
-        <EmptyState title="No published customer feedback" description="Customer testimonials will appear after they have been reviewed and published." />
       </section>
       <BlogPreview />
       <FaqSection />
@@ -616,21 +589,20 @@ export function AboutPage() {
       <section className="about-page content-width">
         <div className="about-page-copy">
           <p className="eyebrow">About Us</p>
-          <h1><mark>The Power of Adsenze:</mark> Providing Financial Opportunities at Your Fingertips</h1>
-          <p>Welcome to Adsenze, the premier platform that connects users with valuable earning opportunities. With our innovative PTP system, you can effortlessly monetize your time and earn money by simply clicking on ads.</p>
+          <h1><mark>Adsenze</mark> advertising and publisher platform</h1>
+          <p>Adsenze provides tools for pay-to-click campaigns, publisher plans, and account activity. Review campaign and payment terms before participating. Rewards depend on eligibility and campaign conditions; plan purchases do not guarantee earnings.</p>
           <div className="mini-feature-grid">
-            <div><BadgeCheck /><h3>Trusted Global Partnership</h3><p>Benefit from our exclusive collaborations with world-renowned brands.</p></div>
-            <div><Globe2 /><h3>Earn With Every Interaction</h3><p>Transform your everyday clicks and views into real cash rewards.</p></div>
-            <div><BarChart3 /><h3>High Return Investment Packages</h3><p>Maximize your earning potential with carefully designed packages.</p></div>
-            <div><ShieldCheck /><h3>Transparent, Secure Payouts</h3><p>Experience hassle-free transactions and secure payments.</p></div>
+            <div><BadgeCheck /><h3>Campaign details</h3><p>Review participation requirements and terms for each available advertisement.</p></div>
+            <div><Globe2 /><h3>Publisher activity</h3><p>Check available campaign and account information in one place.</p></div>
+            <div><BarChart3 /><h3>Plan options</h3><p>Compare published plan features, pricing, and billing periods.</p></div>
+            <div><ShieldCheck /><h3>Reviewed payments</h3><p>Deposit requests are manually reviewed before wallet credit.</p></div>
           </div>
           <Link to="/user/register" className="button button--solid">Get Started</Link>
         </div>
-        <div className="about-art" role="img" aria-label="Temporary advertising illustration">
+        <div className="about-art" role="img" aria-label="Illustration of the Adsenze advertising platform">
           <div className="about-art-screen"><MousePointer2 size={40} /><span>Ad</span></div><Banknote className="about-art-note" size={64} />
         </div>
       </section>
-      <LogoStrip />
       <FaqSection />
     </>
   );
@@ -641,9 +613,9 @@ export function PlansPage() {
     <section className="plans-page">
       <div className="content-width">
         <div className="section-heading">
-          <p className="eyebrow">Our Best Plans</p>
-          <h1>Unleash Your Earning Power</h1>
-          <p className="content-preview-note">Plan details shown here are taken from the supplied design references.</p>
+          <p className="eyebrow">Plans and billing</p>
+          <h1>Choose an Adsenze publisher plan</h1>
+          <p className="content-preview-note">Compare plan features and billing periods. Purchases do not guarantee earnings.</p>
         </div>
         <PlanCards />
       </div>
@@ -735,9 +707,7 @@ export function ContactPage() {
     <section className="contact-page content-width">
       <div className="contact-copy">
         <h1><mark>Contact</mark></h1>
-        <p>Contact us if you have any questions, suggestions, feedback or complaints. You can reach us by email, phone or contact form. We are always happy to hear from you and we will do our best to respond as soon as possible.</p>
-        <a href="tel:+498006279909"><PhoneCall aria-hidden size={21} /> +49 800 6279909</a>
-        <p className="contact-address"><MapPin aria-hidden size={21} /> 1600 Amphitheatre Parkway, Mountain View, CA, 94043</p>
+        <p>Send questions, feedback, or complaints using the contact form. For account-specific support, sign in and open a support ticket.</p>
       </div>
       <form className="contact-form soft-panel" onSubmit={handleSubmit(submit)} noValidate>
         {feedback ? <Notice kind={feedback.kind}>{feedback.message}</Notice> : null}

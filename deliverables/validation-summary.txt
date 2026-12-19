@@ -1,0 +1,8 @@
+Verified unique URLs: 10000
+Total data rows: 10000
+Row count per file: 500
+Total budget: $12535.40
+Workbook count: 20
+Descriptions: blank because website content was not verified.
+URL checks: HTTPS requests received accepted HTTP responses; TLS certificate validation was disabled.
+ZIP file: ads-bulk-upload.zip

@@ -792,6 +792,8 @@ input::placeholder { color: #8993a0; }
 .ptc-ad-card strong { color: var(--blue); font-size: 14px; }
 .ptc-ad-card p { margin: 0; color: #687587; font-size: 12px; }
 .ptc-ad-card .button { min-height: 29px; grid-column: 2; grid-row: 2; padding: 4px 12px; font-size: 12px; }
+.ptc-viewing-timer { font-variant-numeric: tabular-nums; }
+.ptc-viewing-timer--warning { color: #b3261e !important; font-weight: 700; }
 .demo-label { color: #8a6040; font-size: 13px; }
 
 /* Modals and utility states */

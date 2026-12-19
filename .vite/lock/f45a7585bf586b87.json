@@ -1,0 +1,14 @@
+{
+  "command": "dev",
+  "root": "D:/Desktop/project/adsence",
+  "configFile": null,
+  "mode": "development",
+  "pid": 13904,
+  "startTime": "win32:639316683191823819",
+  "urls": {
+    "local": [
+      "http://127.0.0.1:5173/"
+    ],
+    "network": []
+  }
+}

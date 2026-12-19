@@ -44,6 +44,7 @@ Copy-Item .env.example .env
 | `CORS_ALLOWED_ORIGINS` | Originهای صریح Frontend؛ از `*` استفاده نکنید |
 | `CSRF_TRUSTED_ORIGINS` | Originهای مورداعتماد CSRF، با scheme مانند `https://` |
 | `FRONTEND_BASE_URL` | آدرس عمومی HTTPS برای لینک‌های ایمیل در Production |
+| `VITE_SITE_URL` | دامنهٔ canonical در metadata صفحات و Open Graph هنگام build؛ در Production برابر `https://www.adsenze.site` باشد |
 | `TOTP_ENCRYPTION_KEY`, `DATA_ENCRYPTION_KEY` | کلیدهای مستقل و معتبر Fernet |
 | `EMAIL_*` | تنظیم SMTP و فرستنده ایمیل در Production |
 | `POSTGRES_*` | ساخت کاربر/دیتابیس Compose؛ رمز نمونه را در استقرار عوض کنید |

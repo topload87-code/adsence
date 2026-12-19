@@ -98,9 +98,8 @@ export function PublicFooter() {
         <div className="footer-about">
           <Brand />
           <p>
-            Introducing Adsenze, a trusted Pay-to-Click (PTC) platform designed to reward users for
-            their attention. By viewing verified advertisements, users can earn in a transparent
-            environment.
+            Adsenze provides pay-to-click campaign and publisher account tools. Campaign
+            availability, eligibility, and rewards follow published terms.
           </p>
         </div>
         <div className="footer-column">
@@ -116,10 +115,9 @@ export function PublicFooter() {
           <Link to="/policy/privacy-policy">Privacy Policy</Link>
         </div>
         <div className="footer-column footer-contact">
-          <h2>Contact Info</h2>
-          <span>1600 Amphitheatre Parkway, Mountain View, CA, 94043</span>
-          <a href="tel:+498006279909">+49 800 6279909</a>
-          <a href="mailto:Adsenze@Google.com">Adsenze@Google.com</a>
+          <h2>Support</h2>
+          <span>For questions about your account or the platform, use the contact form.</span>
+          <Link to="/contact">Contact Adsenze</Link>
         </div>
       </div>
       <div className="footer-copyright">
