@@ -1,6 +1,7 @@
 import { lazy, Suspense, type PropsWithChildren } from 'react';
 import { Link, Navigate, Route, Routes } from 'react-router-dom';
 import { DashboardLayout, PublicLayout } from './components/Layouts';
+import { RouteSeo } from './components/RouteSeo';
 import { AuthenticatedRoute, useAuth } from './lib/auth';
 
 const accountPages = () => import('./pages/AccountPages');
@@ -51,43 +52,46 @@ function NotFoundPage() {
 
 export default function App() {
   return (
-    <Suspense fallback={<div className="route-loading" role="status">Loading page…</div>}>
-      <Routes>
-        <Route element={<PublicLayout />}>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/about" element={<AboutPage />} />
-          <Route path="/blog" element={<BlogPage />} />
-          <Route path="/contact" element={<ContactPage />} />
-          <Route path="/plans" element={<PlansPage />} />
-          <Route path="/policy/payment-policy" element={<PolicyPage policyKey="payment-policy" />} />
-          <Route path="/policy/privacy-policy" element={<PolicyPage policyKey="privacy-policy" />} />
-          <Route path="/policy/support-policy" element={<PolicyPage policyKey="support-policy" />} />
-          <Route path="/user/login" element={<LoginPage />} />
-          <Route path="/user/register" element={<RegisterPage />} />
-          <Route path="/user/verify-email" element={<EmailVerificationPage />} />
-          <Route path="/not-found" element={<NotFoundPage />} />
-        </Route>
-        <Route element={<AuthenticatedRoute><DashboardLayout /></AuthenticatedRoute>}>
-          <Route path="/ticket" element={<TicketListPage />} />
-          <Route path="/ticket/new" element={<NewTicketPage />} />
-          <Route path="/user/change-password" element={<ChangePasswordPage />} />
-          <Route path="/user/commissions" element={<CommissionsPage />} />
-          <Route path="/user/dashboard" element={<DashboardPage />} />
-          <Route path="/admin/dashboard" element={<StaffOnly><AdminDashboardPage /></StaffOnly>} />
-          <Route path="/user/deposit" element={<DepositPage />} />
-          <Route path="/user/deposit/history" element={<DepositHistoryPage />} />
-          <Route path="/user/profile-setting" element={<ProfilePage />} />
-          <Route path="/user/ptc" element={<PtcAdsPage />} />
-          <Route path="/user/ptc/clicks" element={<PtcClicksPage />} />
-          <Route path="/user/ptc/my-ads" element={<MyAdsPage />} />
-          <Route path="/user/referred-users" element={<ReferredUsersPage />} />
-          <Route path="/user/transactions" element={<TransactionsPage />} />
-          <Route path="/user/twofactor" element={<TwoFactorPage />} />
-          <Route path="/user/withdraw" element={<WithdrawPage />} />
-          <Route path="/user/withdraw/history" element={<WithdrawHistoryPage />} />
-        </Route>
-        <Route path="*" element={<Navigate to="/not-found" replace />} />
-      </Routes>
-    </Suspense>
+    <>
+      <RouteSeo />
+      <Suspense fallback={<div className="route-loading" role="status">Loading page…</div>}>
+        <Routes>
+          <Route element={<PublicLayout />}>
+            <Route path="/" element={<HomePage />} />
+            <Route path="/about" element={<AboutPage />} />
+            <Route path="/blog" element={<BlogPage />} />
+            <Route path="/contact" element={<ContactPage />} />
+            <Route path="/plans" element={<PlansPage />} />
+            <Route path="/policy/payment-policy" element={<PolicyPage policyKey="payment-policy" />} />
+            <Route path="/policy/privacy-policy" element={<PolicyPage policyKey="privacy-policy" />} />
+            <Route path="/policy/support-policy" element={<PolicyPage policyKey="support-policy" />} />
+            <Route path="/user/login" element={<LoginPage />} />
+            <Route path="/user/register" element={<RegisterPage />} />
+            <Route path="/user/verify-email" element={<EmailVerificationPage />} />
+            <Route path="/not-found" element={<NotFoundPage />} />
+          </Route>
+          <Route element={<AuthenticatedRoute><DashboardLayout /></AuthenticatedRoute>}>
+            <Route path="/ticket" element={<TicketListPage />} />
+            <Route path="/ticket/new" element={<NewTicketPage />} />
+            <Route path="/user/change-password" element={<ChangePasswordPage />} />
+            <Route path="/user/commissions" element={<CommissionsPage />} />
+            <Route path="/user/dashboard" element={<DashboardPage />} />
+            <Route path="/admin/dashboard" element={<StaffOnly><AdminDashboardPage /></StaffOnly>} />
+            <Route path="/user/deposit" element={<DepositPage />} />
+            <Route path="/user/deposit/history" element={<DepositHistoryPage />} />
+            <Route path="/user/profile-setting" element={<ProfilePage />} />
+            <Route path="/user/ptc" element={<PtcAdsPage />} />
+            <Route path="/user/ptc/clicks" element={<PtcClicksPage />} />
+            <Route path="/user/ptc/my-ads" element={<MyAdsPage />} />
+            <Route path="/user/referred-users" element={<ReferredUsersPage />} />
+            <Route path="/user/transactions" element={<TransactionsPage />} />
+            <Route path="/user/twofactor" element={<TwoFactorPage />} />
+            <Route path="/user/withdraw" element={<WithdrawPage />} />
+            <Route path="/user/withdraw/history" element={<WithdrawHistoryPage />} />
+          </Route>
+          <Route path="*" element={<Navigate to="/not-found" replace />} />
+        </Routes>
+      </Suspense>
+    </>
   );
 }

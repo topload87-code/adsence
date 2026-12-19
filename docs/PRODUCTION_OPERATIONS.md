@@ -3,16 +3,17 @@
 ## Required external actions
 
 1. Configure DNS for the production and staging hostnames.
-2. Configure Google OAuth in Google Cloud Console:
+2. Verify `www.adsenze.site` in Google Search Console using its DNS TXT record, then submit `https://www.adsenze.site/sitemap.xml`. The application serves `/sitemap.xml` and `/robots.txt`; set `FRONTEND_BASE_URL=https://www.adsenze.site` and `VITE_SITE_URL=https://www.adsenze.site` before deployment. The frontend build generates route-specific HTML metadata for search crawlers. Search Console submission itself is an operator action and requires a Google account with verified property ownership.
+3. Configure Google OAuth in Google Cloud Console:
    - add the exact HTTPS production origin;
    - add staging and development origins explicitly;
    - use the same client ID in `GOOGLE_OAUTH_CLIENT_ID` and `VITE_GOOGLE_OAUTH_CLIENT_ID`;
    - configure the frontend as a Web application, not a service account.
-3. Configure SMTP credentials, SPF, DKIM, and DMARC for the production sender domain.
-4. Run `python manage.py smtp_test <allowlisted-recipient>` once credentials are available.
-5. Issue and renew TLS certificates with Certbot or an equivalent CA.
-6. Configure off-server encrypted backup copies and alert delivery credentials.
-7. Start the Docker daemon/isolated PostgreSQL and Redis services before integration verification.
+4. Configure SMTP credentials, SPF, DKIM, and DMARC for the production sender domain.
+5. Run `python manage.py smtp_test <allowlisted-recipient>` once credentials are available.
+6. Issue and renew TLS certificates with Certbot or an equivalent CA.
+7. Configure off-server encrypted backup copies and alert delivery credentials.
+8. Start the Docker daemon/isolated PostgreSQL and Redis services before integration verification.
 
 ## HTTPS
 
