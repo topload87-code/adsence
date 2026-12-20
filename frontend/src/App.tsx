@@ -3,6 +3,7 @@ import { Link, Navigate, Route, Routes } from 'react-router-dom';
 import { DashboardLayout, PublicLayout } from './components/Layouts';
 import { RouteSeo } from './components/RouteSeo';
 import { AuthenticatedRoute, useAuth } from './lib/auth';
+import { GuestOnlyRoute } from './lib/GuestOnlyRoute';
 
 const accountPages = () => import('./pages/AccountPages');
 const publicPages = () => import('./pages/PublicPages');
@@ -65,8 +66,8 @@ export default function App() {
             <Route path="/policy/payment-policy" element={<PolicyPage policyKey="payment-policy" />} />
             <Route path="/policy/privacy-policy" element={<PolicyPage policyKey="privacy-policy" />} />
             <Route path="/policy/support-policy" element={<PolicyPage policyKey="support-policy" />} />
-            <Route path="/user/login" element={<LoginPage />} />
-            <Route path="/user/register" element={<RegisterPage />} />
+            <Route path="/user/login" element={<GuestOnlyRoute><LoginPage /></GuestOnlyRoute>} />
+            <Route path="/user/register" element={<GuestOnlyRoute><RegisterPage /></GuestOnlyRoute>} />
             <Route path="/user/verify-email" element={<EmailVerificationPage />} />
             <Route path="/not-found" element={<NotFoundPage />} />
           </Route>

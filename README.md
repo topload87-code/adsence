@@ -178,6 +178,8 @@ docker compose run --rm backend python manage.py migrate --noinput
 docker compose up -d backend frontend
 ```
 
+Migration `business_rules.0005` seeds the required USD withdrawal rules (minimum `$100`, maximum `$10,000`, fixed fee `$0.25`, and `1%` fee) only when no active rule already exists. Review these starter values against the approved business policy before accepting real withdrawal requests.
+
 Production به PostgreSQL، Redis، HTTPS، دامنه مجاز و کلیدهای واقعی نیاز دارد. `check --deploy` در صورت باقی‌ماندن تنظیمات HSTS زیردامنه و Preload روی صفر دو هشدار می‌دهد؛ فقط وقتی همه زیردامنه‌ها دائماً HTTPS هستند آن‌ها را روی `1` بگذارید. نگه‌داشتن `SANDBOX_ONLY=1` تا زمان دریافت و بررسی مستندات/اعتبارنامه‌های Provider الزامی است. مقادیر مالی، حداقل‌ها، کارمزدها، نرخ کمیسیون و درآمد PTC نیز باید توسط مالک محصول تعیین شوند؛ تنظیم زیرساخت به‌تنهایی مجوز فعال‌سازی پرداخت واقعی نیست.
 
 ## Backup و Restore دیتابیس

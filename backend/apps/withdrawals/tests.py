@@ -15,6 +15,17 @@ from apps.plans.models import Plan, PlanSubscription
 from apps.wallet.models import LedgerAccount, LedgerEntry, LedgerJournal
 from apps.wallet.services import account_balance, ensure_wallet, post_journal, system_account
 from apps.withdrawals.models import WithdrawalRequest, WithdrawalSettlementEvidence
+from apps.withdrawals.services import quote_withdrawal
+
+
+class DefaultWithdrawalRulesTests(TestCase):
+    def test_usd_payout_quote_uses_seeded_withdrawal_rules(self):
+        quote = quote_withdrawal(method_code='paypal', amount='100.00')
+
+        self.assertEqual(quote['minimum'], '100.00')
+        self.assertEqual(quote['maximum'], '10000.00')
+        self.assertEqual(quote['fee_amount'], '1.25')
+        self.assertEqual(quote['net_amount'], '98.75')
 
 
 class TonWithdrawalWorkflowTests(TestCase):
