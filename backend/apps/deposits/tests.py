@@ -6,7 +6,7 @@ from unittest.mock import patch
 from urllib.error import URLError
 
 from django.core.cache import cache
-from django.test import TestCase, override_settings
+from django.test import TestCase, override_settings, skipUnlessDBFeature
 from rest_framework.test import APIClient
 
 from apps.accounts.models import User
@@ -225,6 +225,30 @@ class CryptoDepositWorkflowTests(TestCase):
         )
         self.assertEqual(repeated.status_code, 409, repeated.data)
         self.assertEqual(account_balance(available), Decimal('15.25'))
+
+    @skipUnlessDBFeature('has_select_for_update')
+    def test_crypto_deposit_approval_locks_request_without_locking_nullable_provider_join(self):
+        deposit = DepositRequest.objects.create(
+            user=self.user,
+            amount='15.25',
+            currency='USD',
+            public_reference='postgres-lock-target-deposit',
+            asset='BTC',
+            network='bitcoin',
+            wallet_address='bc1qtestdepositaddress0000000000000000000',
+            transaction_hash='e' * 64,
+        )
+
+        response = self.admin_client.post(
+            f'/api/v1/admin/deposits/{deposit.pk}/review/',
+            {'action': 'approve', 'manual_verification_confirmed': True},
+            format='json',
+        )
+
+        self.assertEqual(response.status_code, 200, response.data)
+        deposit.refresh_from_db()
+        self.assertEqual(deposit.status, DepositRequest.Status.APPROVED)
+        self.assertIsNotNone(deposit.ledger_journal_id)
 
     def test_duplicate_transaction_hash_is_rejected_without_creating_second_deposit(self):
         payload = {

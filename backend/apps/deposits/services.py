@@ -229,7 +229,10 @@ def create_crypto_deposit(*, user, payload, idempotency_key, request=None):
 
 @transaction.atomic
 def approve_crypto_deposit(*, deposit_id, reviewer, manual_verification_confirmed=False, request=None):
-    deposit = DepositRequest.objects.select_for_update().select_related('provider', 'user').get(pk=deposit_id)
+    deposit = DepositRequest.objects.select_for_update(of=('self',)).select_related(
+        'provider',
+        'user',
+    ).get(pk=deposit_id)
     if deposit.status != DepositRequest.Status.PENDING:
         raise StateConflict('Only pending deposit requests can be approved.')
     if deposit.provider_id or not all((deposit.asset, deposit.network, deposit.wallet_address, deposit.transaction_hash)):
