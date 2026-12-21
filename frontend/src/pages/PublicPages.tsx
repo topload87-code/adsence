@@ -207,6 +207,7 @@ function PlanCards({ compact = false }: { compact?: boolean }) {
   const [selectedPlan, setSelectedPlan] = useState<Plan | null>(null);
   const [purchasingPlanId, setPurchasingPlanId] = useState<string | null>(null);
   const [billingPeriod, setBillingPeriod] = useState('monthly');
+  const [useDepositedBalance, setUseDepositedBalance] = useState(false);
   const [couponCode, setCouponCode] = useState('');
   const [couponQuote, setCouponQuote] = useState<CouponQuote | null>(null);
   const [couponFeedback, setCouponFeedback] = useState<{ kind: 'error' | 'success'; message: string } | null>(null);
@@ -278,6 +279,7 @@ function PlanCards({ compact = false }: { compact?: boolean }) {
           plan_id: plan.id,
           coupon_code: couponQuote?.code ?? '',
           billing_period: billingPeriod,
+          use_deposited_balance: useDepositedBalance,
         }),
       });
       setSelectedPlan(null);
@@ -306,6 +308,7 @@ function PlanCards({ compact = false }: { compact?: boolean }) {
               availableAmount: getApiFieldError(error, 'available_amount') ?? '0',
               depositAmount,
               currency: getApiFieldError(error, 'currency') ?? plan.currency,
+              useDepositedBalance,
             },
           },
         });
@@ -421,7 +424,14 @@ function PlanCards({ compact = false }: { compact?: boolean }) {
               className="plan-cta"
               type="button"
               disabled={purchaseUnavailable || !period}
-              onClick={() => { setSelectedPlan(plan); setCouponCode(''); setCouponQuote(null); setCouponFeedback(null); setFeedback(null); }}
+              onClick={() => {
+                setSelectedPlan(plan);
+                setUseDepositedBalance(false);
+                setCouponCode('');
+                setCouponQuote(null);
+                setCouponFeedback(null);
+                setFeedback(null);
+              }}
             >
               {subscriptionQuery.isLoading || subscriptionQuery.isFetching ? 'Checking plan…' : 'Buy plan'}
             </Button>
@@ -448,11 +458,24 @@ function PlanCards({ compact = false }: { compact?: boolean }) {
         }
       }}>
         <p>
-          Your deposited wallet balance will be charged {formatCurrency(couponQuote?.final_price ?? currentPeriod(selectedPlan)?.period_price ?? selectedPlan.price, selectedPlan.currency)}. Earnings and rewards cannot be used toward plan purchases.
+          {useDepositedBalance
+            ? 'Use only deposited funds toward the plan. If your deposited balance cannot cover the full price, no wallet funds will be deducted; you will be asked to deposit the remaining amount.'
+            : 'You chose not to use your deposited wallet balance; the full plan price must be deposited.'}
+          {' '}Earnings and rewards are never used toward plan purchases.
           {' '}{couponQuote?.billing_period_label ?? currentPeriod(selectedPlan)?.billing_period_label ?? 'Monthly'} billing
           ({couponQuote?.billing_period_months ?? currentPeriod(selectedPlan)?.billing_period_months ?? 1} months; valid for {couponQuote?.duration_days ?? currentPeriod(selectedPlan)?.duration_days ?? 30} days).
           The billing-period discount is calculated from the monthly plan price; any coupon discount is applied afterward. Plans do not renew automatically.
         </p>
+        <label className="plan-wallet-choice">
+          <input
+            type="checkbox"
+            checked={useDepositedBalance}
+            disabled={purchasingPlanId !== null}
+            onChange={(event) => setUseDepositedBalance(event.target.checked)}
+          />
+          Use my deposited wallet balance for this purchase
+          <small>Only funds you deposited yourself are eligible; earnings and rewards are excluded.</small>
+        </label>
         <div className="plan-coupon-entry">
           <label htmlFor="plan-coupon-code">Discount code</label>
           <div className="plan-coupon-controls">

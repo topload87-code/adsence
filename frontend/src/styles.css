@@ -212,6 +212,9 @@ mark { padding: 0 .04em; color: #050505; background: var(--lime); }
 .plan-card--red li svg { color: #e51612; }
 .plan-purchase-note { margin-top: 18px; }
 .plan-purchase-actions { display: flex; justify-content: flex-end; gap: 10px; }
+.plan-wallet-choice { display: grid; grid-template-columns: auto 1fr; align-items: start; gap: 4px 9px; margin: 16px 0; color: #344356; font-size: 14px; font-weight: 650; }
+.plan-wallet-choice input { width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--blue); }
+.plan-wallet-choice small { grid-column: 2; color: #64748b; font-size: 12px; font-weight: 400; line-height: 1.5; }
 .plan-coupon-entry { display: grid; gap: 8px; margin: 18px 0; }
 .plan-coupon-entry > label { color: #344356; font-size: 13px; font-weight: 650; }
 .plan-coupon-controls { display: flex; gap: 9px; }

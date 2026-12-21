@@ -212,6 +212,7 @@ describe('plan billing and current subscription UI', () => {
     await screen.findByRole('heading', { name: 'Google Pro' });
     fireEvent.click(screen.getByRole('button', { name: /Quarterly.*Save 10%/ }));
     fireEvent.click(screen.getAllByRole('button', { name: 'Buy plan' })[0]);
+    fireEvent.click(screen.getByRole('checkbox', { name: /Use my deposited wallet balance/ }));
     fireEvent.click(await screen.findByRole('button', { name: 'Confirm and pay' }));
 
     await waitFor(() => expect(purchasePayload).toBeDefined());
@@ -219,6 +220,7 @@ describe('plan billing and current subscription UI', () => {
       plan_id: 'plan-pro',
       coupon_code: '',
       billing_period: 'quarterly',
+      use_deposited_balance: true,
     });
     expect(screen.getByText(/Google Pro Quarterly plan purchased/)).toBeInTheDocument();
   });
@@ -252,11 +254,51 @@ describe('plan billing and current subscription UI', () => {
 
     await screen.findByRole('heading', { name: 'Google Pro' });
     fireEvent.click(screen.getAllByRole('button', { name: 'Buy plan' })[0]);
+    fireEvent.click(screen.getByRole('checkbox', { name: /Use my deposited wallet balance/ }));
     fireEvent.click(await screen.findByRole('button', { name: 'Confirm and pay' }));
 
     expect(await screen.findByRole('heading', { name: 'Deposit funds' })).toBeInTheDocument();
     expect(screen.getByText(/Your deposited wallet balance of \$20 will be applied.*remaining \$79.*Earnings and rewards will not be used/)).toBeInTheDocument();
     expect(screen.getByLabelText('Deposit amount (USD)')).toHaveValue('79.00');
+  });
+
+  it('requests the full plan price when the user declines wallet-balance use', async () => {
+    vi.stubGlobal('crypto', { randomUUID: () => 'purchase-request-key' });
+    let purchasePayload: Record<string, unknown> | undefined;
+    mocks.apiRequest.mockImplementation(async (path: string, options?: { method?: string; body?: string }) => {
+      if (path.startsWith('/plans/')) return { count: plans.length, next: null, previous: null, results: plans };
+      if (path === '/subscriptions/' && options?.method === 'POST') {
+        purchasePayload = JSON.parse(options.body ?? '{}') as Record<string, unknown>;
+        throw new ApiError('Insufficient deposited balance', 409, {
+          error: {
+            code: 'insufficient_funds',
+            fields: {
+              required_amount: '99.00000000',
+              available_amount: '0',
+              deposit_amount: '99.00',
+              currency: 'USD',
+            },
+          },
+        });
+      }
+      if (path === '/deposits/options/') return { results: [] };
+      return { count: 0, next: null, previous: null, results: [] };
+    });
+    renderWithProviders(
+      <Routes>
+        <Route path="/" element={<PlansPage />} />
+        <Route path="/user/deposit" element={<DepositPage />} />
+      </Routes>,
+    );
+
+    await screen.findByRole('heading', { name: 'Google Pro' });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Buy plan' })[0]);
+    fireEvent.click(await screen.findByRole('button', { name: 'Confirm and pay' }));
+
+    expect(await screen.findByRole('heading', { name: 'Deposit funds' })).toBeInTheDocument();
+    expect(purchasePayload?.use_deposited_balance).toBe(false);
+    expect(screen.getByText(/You chose not to use your deposited wallet balance.*full plan price of \$99/)).toBeInTheDocument();
+    expect(screen.getByLabelText('Deposit amount (USD)')).toHaveValue('99.00');
   });
 
   it('shows billing period, remaining validity, and daily usage on the dashboard', async () => {

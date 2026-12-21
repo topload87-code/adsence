@@ -303,6 +303,7 @@ export function DepositPage() {
   const planPurchaseCurrency = typeof planPurchase?.currency === 'string'
     ? planPurchase.currency
     : 'USD';
+  const useDepositedBalance = planPurchase?.useDepositedBalance === true;
   const requestedDepositAmount = searchParams.get('amount') ?? '';
   const [amount, setAmount] = useState(
     /^\d+(\.\d{1,2})?$/.test(requestedDepositAmount) && !/^0*\.?0*$/.test(requestedDepositAmount)
@@ -435,7 +436,10 @@ export function DepositPage() {
       </PageTitle>
       {planPurchaseRequired && planPurchaseAvailable && planPurchaseDeposit ? (
         <Notice kind="info">
-          This plan costs {formatCurrency(planPurchaseRequired, planPurchaseCurrency)}. Your deposited wallet balance of {formatCurrency(planPurchaseAvailable, planPurchaseCurrency)} will be applied after the full payment is available; please deposit the remaining {formatCurrency(planPurchaseDeposit, planPurchaseCurrency)}. Earnings and rewards will not be used. After your deposit is approved, return to Plans to confirm the purchase.
+          {useDepositedBalance
+            ? `This plan costs ${formatCurrency(planPurchaseRequired, planPurchaseCurrency)}. Your deposited wallet balance of ${formatCurrency(planPurchaseAvailable, planPurchaseCurrency)} will be applied after the full payment is available; please deposit the remaining ${formatCurrency(planPurchaseDeposit, planPurchaseCurrency)}.`
+            : `You chose not to use your deposited wallet balance. Please deposit the full plan price of ${formatCurrency(planPurchaseDeposit, planPurchaseCurrency)}.`}
+          {' '}Earnings and rewards will not be used. After your deposit is approved, return to Plans to confirm the purchase.
         </Notice>
       ) : null}
       <section className="deposit-workflow" aria-label="Cryptocurrency deposit">

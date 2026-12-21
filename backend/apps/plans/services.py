@@ -198,7 +198,16 @@ def _plan_terms_snapshot(plan):
 
 
 @transaction.atomic
-def subscribe(*, user, plan, idempotency_key, coupon_code=None, billing_period='monthly', request=None):
+def subscribe(
+    *,
+    user,
+    plan,
+    idempotency_key,
+    coupon_code=None,
+    billing_period='monthly',
+    use_deposited_balance=True,
+    request=None,
+):
     user = User.objects.select_for_update().get(pk=user.pk)
     plan = Plan.objects.select_for_update().get(pk=plan.pk)
     if plan.status != Plan.Status.PUBLISHED:
@@ -220,6 +229,7 @@ def subscribe(*, user, plan, idempotency_key, coupon_code=None, billing_period='
             'version': plan.version,
             'coupon_code': normalized_coupon_code,
             'billing_period': billing_period,
+            'use_deposited_balance': use_deposited_balance,
         }),
         actor=user,
     )
@@ -244,15 +254,16 @@ def subscribe(*, user, plan, idempotency_key, coupon_code=None, billing_period='
     total_discount = billing_quote['billing_discount_amount'] + coupon_discount
     journal = None
     if charged_price > 0:
-        wallet = user.wallets.filter(currency=plan.currency).first()
         deposited_balance = Decimal('0')
         accounts = None
-        if wallet is not None:
-            accounts = lock_wallet_accounts(wallet)
-            deposited_balance = externally_funded_balance(
-                wallet,
-                available_account=accounts[LedgerAccount.Type.AVAILABLE],
-            )
+        if use_deposited_balance:
+            wallet = user.wallets.filter(currency=plan.currency).first()
+            if wallet is not None:
+                accounts = lock_wallet_accounts(wallet)
+                deposited_balance = externally_funded_balance(
+                    wallet,
+                    available_account=accounts[LedgerAccount.Type.AVAILABLE],
+                )
         if deposited_balance < charged_price:
             _raise_insufficient_funds(
                 required=charged_price,
@@ -328,6 +339,7 @@ def subscribe(*, user, plan, idempotency_key, coupon_code=None, billing_period='
         'discount_amount': format(coupon_discount, 'f'),
         'charged_price': format(charged_price, 'f'),
         'coupon_code': coupon.code if coupon else None,
+        'use_deposited_balance': use_deposited_balance,
         'currency': plan.currency,
     }
     complete_idempotency(record, status_code=201, body=body)
@@ -346,6 +358,7 @@ def subscribe(*, user, plan, idempotency_key, coupon_code=None, billing_period='
             'total_discount_amount': format(total_discount, 'f'),
             'charged_price': format(charged_price, 'f'),
             'coupon_code': coupon.code if coupon else None,
+            'use_deposited_balance': use_deposited_balance,
             'currency': plan.currency,
         },
     )
