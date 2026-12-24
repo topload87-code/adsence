@@ -399,11 +399,10 @@ describe('authentication and settings navigation', () => {
 
     await screen.findByRole('heading', { name: /Advertising and Publisher Tools by Adsenze/ });
     expect(screen.queryByRole('link', { name: 'Login' })).not.toBeInTheDocument();
-    expect(screen.getAllByRole('link', { name: 'Dashboard' })).toHaveLength(2);
-    screen.getAllByRole('link', { name: 'Dashboard' }).forEach((link) => {
-      expect(link).toHaveAttribute('href', '/user/dashboard');
-    });
-    expect(screen.getByRole('link', { name: 'Open Dashboard' })).toHaveAttribute('href', '/user/dashboard');
+    const mainNavigation = within(screen.getByRole('navigation', { name: 'Main navigation' }));
+    expect(mainNavigation.getAllByRole('link', { name: /Dashboard/ })).toHaveLength(1);
+    expect(mainNavigation.getByRole('link', { name: 'Open Dashboard' })).toHaveAttribute('href', '/user/dashboard');
+    expect(screen.getAllByRole('link', { name: 'Dashboard' })).toHaveLength(1);
   });
 
   it('marks only the exact nested Deposit History sidebar destination active', async () => {

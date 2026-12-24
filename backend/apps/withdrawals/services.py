@@ -250,6 +250,38 @@ def _validate_payout_destination(*, method_code, currency, destination):
         raise ValidationError({'payout_destination': f'Enter a valid {currency} destination address.'})
 
 
+def _validate_plan_wait(user, first_plan_purchase_at):
+    if first_plan_purchase_at is None:
+        raise StateConflict('Buy at least one plan before requesting a withdrawal.')
+
+    wait_days = (
+        user.withdrawal_wait_days_override
+        if user.withdrawal_wait_days_override is not None
+        else WITHDRAWAL_PLAN_WAIT.days
+    )
+    if timezone.now() < first_plan_purchase_at + timedelta(days=wait_days):
+        raise StateConflict(
+            f'Withdrawals become available {wait_days} full days after your first successful plan purchase.'
+        )
+
+
+def _validate_withdrawal_plan_eligibility(user):
+    if user.withdrawal_restriction_exempt:
+        return
+
+    first_plan_purchase_at = PlanSubscription.objects.filter(
+        user=user,
+        ledger_journal__state=LedgerJournal.State.POSTED,
+        ledger_journal__journal_type='plan_subscription',
+        ledger_journal__source_type='plan',
+        ledger_journal__posted_at__isnull=False,
+    ).order_by('ledger_journal__posted_at').values_list(
+        'ledger_journal__posted_at',
+        flat=True,
+    ).first()
+    _validate_plan_wait(user, first_plan_purchase_at)
+
+
 @transaction.atomic
 def create_withdrawal(*, user, payload, idempotency_key, request=None):
     if not user.email_verified:
@@ -309,20 +341,7 @@ def create_withdrawal(*, user, payload, idempotency_key, request=None):
     if available_balance < amount:
         raise InsufficientFunds('Your available balance is lower than the amount requested. Reduce the amount or add funds.')
 
-    first_plan_purchase_at = PlanSubscription.objects.filter(
-        user=user,
-        ledger_journal__state=LedgerJournal.State.POSTED,
-        ledger_journal__journal_type='plan_subscription',
-        ledger_journal__source_type='plan',
-        ledger_journal__posted_at__isnull=False,
-    ).order_by('ledger_journal__posted_at').values_list(
-        'ledger_journal__posted_at',
-        flat=True,
-    ).first()
-    if first_plan_purchase_at is None:
-        raise StateConflict('Buy at least one plan before requesting a withdrawal.')
-    if timezone.now() < first_plan_purchase_at + WITHDRAWAL_PLAN_WAIT:
-        raise StateConflict('Withdrawals become available 20 full days after your first successful plan purchase.')
+    _validate_withdrawal_plan_eligibility(user)
 
     terms = _withdrawal_terms(currency, amount)
     fee = terms['fee']

@@ -414,6 +414,10 @@ input::placeholder { color: #8993a0; }
 .admin-data-table td small { display: block; margin-top: 4px; color: #738092; font-size: 11px; }
 .admin-data-table td select { min-width: 115px; min-height: 36px; padding: 6px 8px; }
 .admin-data-table td .button { min-height: 34px; padding: 6px 11px; font-size: 12px; }
+.admin-user-balances { display: grid; gap: 4px; min-width: 110px; color: #27394e; font-variant-numeric: tabular-nums; }
+.admin-user-withdrawal-policy { min-width: 190px; }
+.admin-user-wait-days { display: grid; gap: 5px; margin-top: 7px; color: #68778a; font-size: 11px; }
+.admin-user-wait-days input { min-height: 34px; }
 .admin-deposit-verification { display: flex; align-items: flex-start; gap: 7px; margin-bottom: 8px; color: #526174; font-size: 11px; line-height: 1.4; }
 .admin-deposit-verification input { flex: 0 0 auto; width: auto; min-height: 0; margin: 2px 0 0; }
 .admin-pagination { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: #647184; font-size: 13px; }

@@ -41,7 +41,7 @@ export function PublicLayout() {
   const navigation = isLoading
     ? publicNavigation.filter((item) => item.label !== 'Login')
     : user
-      ? [...publicNavigation.filter((item) => item.label !== 'Login'), { label: 'Dashboard', to: '/user/dashboard' }]
+      ? publicNavigation.filter((item) => item.label !== 'Login')
       : publicNavigation;
   return (
     <div className="public-shell">
@@ -170,7 +170,7 @@ const dashboardNavigation: NavItem[] = [
     ],
   },
   { label: 'Transactions', icon: HandCoins, to: '/user/transactions' },
-  { label: 'Admin dashboard', icon: ShieldCheck, to: '/admin/dashboard' },
+  { label: 'Admin dashboard', icon: ShieldCheck, to: '/site/dashboard' },
   {
     label: 'Help & Support',
     icon: CircleHelp,
@@ -183,7 +183,7 @@ const dashboardNavigation: NavItem[] = [
 
 const pageTitles: Record<string, string> = {
   '/user/dashboard': 'Dashboard',
-  '/admin/dashboard': 'Admin Dashboard',
+  '/site/dashboard': 'Admin Dashboard',
   '/user/deposit': 'Deposit Methods',
   '/user/deposit/history': 'Deposit History',
   '/user/withdraw': 'Withdraw Money',
@@ -252,7 +252,7 @@ export function DashboardLayout() {
       <aside className="dashboard-sidebar">
         <div className="dashboard-brand"><Brand /></div>
         <nav className="dashboard-nav" aria-label="Account navigation">
-          {dashboardNavigation.filter((item) => item.to !== '/admin/dashboard' || auth.user?.is_staff).map((item) => {
+          {dashboardNavigation.filter((item) => item.to !== '/site/dashboard' || auth.user?.is_staff).map((item) => {
             const Icon = item.icon;
             const childActive = item.children?.some((child) => child.to === location.pathname) ?? false;
             const open = expanded.includes(item.label) || childActive;

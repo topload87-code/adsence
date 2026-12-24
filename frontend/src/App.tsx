@@ -77,7 +77,8 @@ export default function App() {
             <Route path="/user/change-password" element={<ChangePasswordPage />} />
             <Route path="/user/commissions" element={<CommissionsPage />} />
             <Route path="/user/dashboard" element={<DashboardPage />} />
-            <Route path="/admin/dashboard" element={<StaffOnly><AdminDashboardPage /></StaffOnly>} />
+            <Route path="/site/dashboard" element={<StaffOnly><AdminDashboardPage /></StaffOnly>} />
+            <Route path="/admin/dashboard" element={<Navigate to="/site/dashboard" replace />} />
             <Route path="/user/deposit" element={<DepositPage />} />
             <Route path="/user/deposit/history" element={<DepositHistoryPage />} />
             <Route path="/user/profile-setting" element={<ProfilePage />} />

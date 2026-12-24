@@ -36,9 +36,18 @@ type AdminUser = {
   last_name: string;
   status: 'active' | 'suspended' | 'closed';
   status_reason: string;
+  withdrawal_wait_days_override: number | null;
+  withdrawal_restriction_exempt: boolean;
   email_verified: boolean;
   is_staff: boolean;
   date_joined: string;
+  has_active_plan: boolean;
+  balances: { currency: string; available: string }[];
+};
+
+type WithdrawalPolicyForm = {
+  mode: 'default' | 'custom' | 'unrestricted';
+  days: string;
 };
 
 type AdminWallet = {
@@ -294,6 +303,7 @@ export function AdminDashboardPage() {
   const [ticketPage, setTicketPage] = useState(1);
   const [userStatuses, setUserStatuses] = useState<Record<string, AdminUser['status']>>({});
   const [userReasons, setUserReasons] = useState<Record<string, string>>({});
+  const [userWithdrawalPolicies, setUserWithdrawalPolicies] = useState<Record<string, WithdrawalPolicyForm>>({});
   const [savingUserId, setSavingUserId] = useState<string | null>(null);
   const [financialOperation, setFinancialOperation] = useState<AdminFinancialOperation>('deposit');
   const [financialUserSearch, setFinancialUserSearch] = useState('');
@@ -443,16 +453,24 @@ export function AdminDashboardPage() {
   const saveUserStatus = async (user: AdminUser) => {
     setFeedback(null);
     setSavingUserId(user.id);
+    const policy: WithdrawalPolicyForm = userWithdrawalPolicies[user.id] ?? {
+      mode: user.withdrawal_restriction_exempt
+        ? 'unrestricted'
+        : user.withdrawal_wait_days_override === null ? 'default' : 'custom',
+      days: user.withdrawal_wait_days_override?.toString() ?? '',
+    };
     try {
       const updated = await apiRequest<AdminUser>(`/admin/users/${user.id}/`, {
         method: 'PATCH',
         body: JSON.stringify({
           status: userStatuses[user.id] ?? user.status,
           reason: userReasons[user.id] ?? user.status_reason,
+          withdrawal_wait_days_override: policy.mode === 'custom' ? Number(policy.days) : null,
+          withdrawal_restriction_exempt: policy.mode === 'unrestricted',
         }),
       });
       setUserReasons((current) => ({ ...current, [user.id]: updated.status_reason }));
-      setFeedback({ kind: 'success', message: `Account status updated for ${user.email}.` });
+      setFeedback({ kind: 'success', message: `Account settings updated for ${user.email}.` });
       await client.invalidateQueries({ queryKey: ['admin-users'] });
       await client.invalidateQueries({ queryKey: ['admin-dashboard'] });
     } catch (error) {
@@ -954,12 +972,30 @@ export function AdminDashboardPage() {
           {users.data?.results.length === 0 ? <EmptyState title="No users found" /> : null}
           {users.data?.results.length ? (
             <div className="table-scroll"><table className="data-table admin-data-table">
-              <thead><tr><th>User</th><th>Joined</th><th>Verification</th><th>Staff</th><th>Status</th><th>Save</th></tr></thead>
+              <thead><tr><th>User</th><th>Balance</th><th>Plan</th><th>Joined</th><th>Verification</th><th>Staff</th><th>Status</th><th>Withdrawal access</th><th>Save</th></tr></thead>
               <tbody>{users.data.results.map((user) => {
                 const status = userStatuses[user.id] ?? user.status;
                 const reason = userReasons[user.id] ?? user.status_reason;
+                const policy: WithdrawalPolicyForm = userWithdrawalPolicies[user.id] ?? {
+                  mode: user.withdrawal_restriction_exempt
+                    ? 'unrestricted'
+                    : user.withdrawal_wait_days_override === null ? 'default' : 'custom',
+                  days: user.withdrawal_wait_days_override?.toString() ?? '',
+                };
+                const customDays = Number(policy.days);
+                const policyValid = policy.mode !== 'custom'
+                  || (policy.days.trim() !== '' && Number.isInteger(customDays) && customDays >= 0 && customDays <= 3650);
+                const policyChanged = policy.mode === 'unrestricted'
+                  ? !user.withdrawal_restriction_exempt || user.withdrawal_wait_days_override !== null
+                  : policy.mode === 'custom'
+                    ? user.withdrawal_restriction_exempt || user.withdrawal_wait_days_override !== customDays
+                    : user.withdrawal_restriction_exempt || user.withdrawal_wait_days_override !== null;
                 return <tr key={user.id}>
                   <td><strong>{user.first_name} {user.last_name}</strong><small>{user.email}</small></td>
+                  <td>{user.balances.length
+                    ? <div className="admin-user-balances">{user.balances.map((balance) => <span key={balance.currency}>{formatCurrency(balance.available, balance.currency)}</span>)}</div>
+                    : <small>No wallet</small>}</td>
+                  <td><span className={`admin-status ${user.has_active_plan ? 'admin-status--active' : ''}`}>{user.has_active_plan ? 'Active' : 'No plan'}</span></td>
                   <td>{new Date(user.date_joined).toLocaleDateString()}</td>
                   <td>{user.email_verified ? 'Verified' : 'Not verified'}</td>
                   <td>{user.is_staff ? 'Staff' : 'Member'}</td>
@@ -976,7 +1012,39 @@ export function AdminDashboardPage() {
                       onChange={(event) => setUserReasons((current) => ({ ...current, [user.id]: event.target.value }))}
                     />
                   </td>
-                  <td><Button type="button" variant="outline" busy={savingUserId === user.id} disabled={savingUserId !== null || (status === 'suspended' && !reason.trim()) || (status === user.status && reason === user.status_reason)} onClick={() => void saveUserStatus(user)}>Save</Button></td>
+                  <td className="admin-user-withdrawal-policy">
+                    <select
+                      aria-label={`Withdrawal access for ${user.email}`}
+                      value={policy.mode}
+                      onChange={(event) => setUserWithdrawalPolicies((current) => ({
+                        ...current,
+                        [user.id]: { ...policy, mode: event.target.value as WithdrawalPolicyForm['mode'] },
+                      }))}
+                    >
+                      <option value="default">Default · 20 days</option>
+                      <option value="custom">Custom wait</option>
+                      <option value="unrestricted">No restrictions</option>
+                    </select>
+                    {policy.mode === 'custom' ? (
+                      <label className="admin-user-wait-days">
+                        Days after first plan
+                        <input
+                          aria-label={`Withdrawal wait days for ${user.email}`}
+                          type="number"
+                          min="0"
+                          max="3650"
+                          step="1"
+                          value={policy.days}
+                          onChange={(event) => setUserWithdrawalPolicies((current) => ({
+                            ...current,
+                            [user.id]: { ...policy, days: event.target.value },
+                          }))}
+                        />
+                      </label>
+                    ) : null}
+                    {policy.mode === 'unrestricted' ? <small>Plan and waiting period are waived.</small> : null}
+                  </td>
+                  <td><Button type="button" variant="outline" busy={savingUserId === user.id} disabled={savingUserId !== null || !policyValid || (status === 'suspended' && !reason.trim()) || (status === user.status && reason === user.status_reason && !policyChanged)} onClick={() => void saveUserStatus(user)}>Save</Button></td>
                 </tr>;
               })}</tbody>
             </table></div>

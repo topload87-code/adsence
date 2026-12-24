@@ -61,6 +61,8 @@ Client-provided user IDs, balance, fee, payout state, and journal references are
 
 | Method | Endpoint | Access | Purpose |
 |---|---|---|---|
+| GET | `/admin/users/` | Staff with `accounts.manage_users` | Search users; includes current wallet balances, active-plan state, account status, and withdrawal policy |
+| PATCH | `/admin/users/{user_id}/` | Staff with `accounts.manage_users` | Update account status or withdrawal policy; an unset wait override uses the default 20 days, a custom value sets the wait after first plan purchase, and restriction exemption waives both the plan and wait requirements |
 | GET | `/admin/financial/users/?q=...` | Staff with `wallet.add_ledgerjournal` | Search users by email, name, or UUID |
 | GET | `/admin/users/{user_id}/wallets/` | Staff with `wallet.add_ledgerjournal` | Read server-derived available/reserved wallet balances |
 | GET | `/admin/financial/users/{user_id}/transactions/` | Staff with `wallet.add_ledgerjournal` | Read recent ledger entries and their manual descriptions/references |

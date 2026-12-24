@@ -13,7 +13,7 @@
 
 | Model / table | Important fields and constraints | Relationships |
 |---|---|---|
-| `accounts.User` | UUID, normalized unique email, password hash, `is_active`, `is_staff`, `date_joined`, status; no publicly exposed password fields | Base owner for profiles and user-owned resources |
+| `accounts.User` | UUID, normalized unique email, password hash, `is_active`, `is_staff`, `date_joined`, status, optional per-user withdrawal wait override and restriction exemption; no publicly exposed password fields | Base owner for profiles and user-owned resources |
 | `accounts.Role` | Unique name, description, active | M2M to users and granular role permissions |
 | `accounts.RolePermission` | Unique `(role, permission_code)`; permission code names a server-side action | FK to role; permission codes mapped to DRF policy |
 | `accounts.UserRole` | Unique `(user, role)`, granted_by, granted_at, expires_at nullable | FKs to user and role |

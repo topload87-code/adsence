@@ -29,7 +29,7 @@ Open the browser at:
 
 - User app: `http://127.0.0.1:5174/`
 - User login: `http://127.0.0.1:5174/user/login`
-- Staff dashboard: `http://127.0.0.1:5174/admin/dashboard`
+- Staff dashboard: `http://127.0.0.1:5174/site/dashboard`
 
 To display the credentials locally without sending them to chat or a remote service:
 

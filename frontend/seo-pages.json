@@ -76,6 +76,11 @@
     "description": "View your Adsenze account activity and plan.",
     "noindex": true
   },
+  "/site/dashboard": {
+    "title": "Admin Dashboard | Adsenze",
+    "description": "Manage the Adsenze platform.",
+    "noindex": true
+  },
   "/admin/dashboard": {
     "title": "Admin Dashboard | Adsenze",
     "description": "Manage the Adsenze platform.",

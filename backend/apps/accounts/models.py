@@ -41,6 +41,15 @@ class User(AbstractBaseUser, PermissionsMixin):
     last_name = models.CharField(max_length=150)
     status = models.CharField(max_length=12, choices=Status.choices, default=Status.ACTIVE)
     status_reason = models.CharField(max_length=500, blank=True)
+    withdrawal_wait_days_override = models.PositiveSmallIntegerField(
+        null=True,
+        blank=True,
+        help_text='Custom withdrawal waiting period in days; blank uses the platform default.',
+    )
+    withdrawal_restriction_exempt = models.BooleanField(
+        default=False,
+        help_text='Allow withdrawals without a plan purchase or waiting period.',
+    )
     email_verified = models.BooleanField(default=False)
     is_active = models.BooleanField(default=True)
     is_staff = models.BooleanField(default=False)
