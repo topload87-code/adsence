@@ -8,7 +8,7 @@ from zipfile import BadZipFile, ZipFile
 from django.conf import settings
 from django.contrib.auth.models import Group, Permission
 from django.db import transaction
-from django.db.models import Count, Max, Q, Sum
+from django.db.models import Count, Exists, Max, OuterRef, Q, Sum
 from django.http import Http404
 from django.utils import timezone
 from drf_spectacular.utils import extend_schema
@@ -708,41 +708,87 @@ class AdminUserDetailView(APIView):
     required_permission = 'accounts.manage_users'
 
     def get(self, request, user_id):
-        user = User.objects.filter(pk=user_id).first()
+        user = _admin_user_queryset().filter(pk=user_id).first()
         if user is None:
             raise Http404
-        return Response(_user_data(user))
+        return Response(_admin_user_data(user))
 
     @transaction.atomic
     def patch(self, request, user_id):
-        user = User.objects.select_for_update().filter(pk=user_id).first()
+        user = _admin_user_queryset().select_for_update().filter(pk=user_id).first()
         if user is None:
             raise Http404
-        if set(request.data.keys()) - {'status', 'reason'}:
-            raise serializers.ValidationError({'detail': 'Only account status and suspension reason may be changed here.'})
-        status_value = request.data.get('status')
+        allowed_fields = {
+            'status',
+            'reason',
+            'withdrawal_wait_days_override',
+            'withdrawal_restriction_exempt',
+        }
+        if set(request.data.keys()) - allowed_fields:
+            raise serializers.ValidationError({'detail': 'Only account status, suspension reason, and withdrawal policy may be changed here.'})
+        status_value = request.data.get('status', user.status)
         if status_value not in User.Status.values:
             raise serializers.ValidationError({'status': 'Choose a supported account status.'})
         if user.pk == request.user.pk and status_value != User.Status.ACTIVE:
             raise serializers.ValidationError({'status': 'You cannot suspend or close your own admin account.'})
         reason = serializers.CharField(max_length=500, trim_whitespace=True, required=False, allow_blank=True).run_validation(
-            request.data.get('reason', '')
+            request.data.get('reason', user.status_reason)
         )
         if status_value == User.Status.SUSPENDED and not reason:
             raise serializers.ValidationError({'reason': 'A reason is required when suspending an account.'})
-        before = user.status
+        before_status = user.status
+        before_reason = user.status_reason
+        before_wait_days = user.withdrawal_wait_days_override
+        before_exempt = user.withdrawal_restriction_exempt
+        wait_days = user.withdrawal_wait_days_override
+        if 'withdrawal_wait_days_override' in request.data:
+            wait_days = serializers.IntegerField(
+                min_value=0,
+                max_value=3650,
+                allow_null=True,
+            ).run_validation(request.data['withdrawal_wait_days_override'])
+        exempt = user.withdrawal_restriction_exempt
+        if 'withdrawal_restriction_exempt' in request.data:
+            exempt = serializers.BooleanField().run_validation(request.data['withdrawal_restriction_exempt'])
         user.status = status_value
         user.status_reason = reason if status_value != User.Status.ACTIVE else ''
         user.is_active = status_value == User.Status.ACTIVE
-        user.save(update_fields=['status', 'status_reason', 'is_active', 'updated_at'])
-        record_event(
-            action='admin.user.status_changed',
-            actor=request.user,
-            resource=user,
-            request=request,
-            metadata={'before': before, 'after': user.status, 'reason': user.status_reason},
-        )
-        return Response(_user_data(user))
+        user.withdrawal_wait_days_override = wait_days
+        user.withdrawal_restriction_exempt = exempt
+        user.save(update_fields=[
+            'status',
+            'status_reason',
+            'is_active',
+            'withdrawal_wait_days_override',
+            'withdrawal_restriction_exempt',
+            'updated_at',
+        ])
+        if before_status != user.status or before_reason != user.status_reason:
+            record_event(
+                action='admin.user.status_changed',
+                actor=request.user,
+                resource=user,
+                request=request,
+                metadata={'before': before_status, 'after': user.status, 'reason': user.status_reason},
+            )
+        if before_wait_days != wait_days or before_exempt != exempt:
+            record_event(
+                action='admin.user.withdrawal_policy_changed',
+                actor=request.user,
+                resource=user,
+                request=request,
+                metadata={
+                    'before': {
+                        'wait_days_override': before_wait_days,
+                        'restriction_exempt': before_exempt,
+                    },
+                    'after': {
+                        'wait_days_override': wait_days,
+                        'restriction_exempt': exempt,
+                    },
+                },
+            )
+        return Response(_admin_user_data(user))
 
 
 class AdminUserListView(APIView):
@@ -750,7 +796,7 @@ class AdminUserListView(APIView):
     required_permission = 'accounts.manage_users'
 
     def get(self, request):
-        users = User.objects.all().order_by('-date_joined')
+        users = _admin_user_queryset().order_by('-date_joined')
         search = request.query_params.get('q', '').strip()
         if search:
             users = users.filter(
@@ -765,7 +811,7 @@ class AdminUserListView(APIView):
             users = users.filter(status=status_value)
         paginator = StandardPagination()
         page = paginator.paginate_queryset(users, request, view=self)
-        return paginator.get_paginated_response([_user_data(user) for user in page])
+        return paginator.get_paginated_response([_admin_user_data(user) for user in page])
 
 
 class AdminFinancialUserSearchView(APIView):
@@ -1545,10 +1591,37 @@ def _user_data(user):
         'last_name': user.last_name,
         'status': user.status,
         'status_reason': user.status_reason,
+        'withdrawal_wait_days_override': user.withdrawal_wait_days_override,
+        'withdrawal_restriction_exempt': user.withdrawal_restriction_exempt,
         'email_verified': user.email_verified,
         'is_staff': user.is_staff,
         'date_joined': user.date_joined,
     }
+
+
+def _admin_user_queryset():
+    now = timezone.now()
+    active_subscriptions = PlanSubscription.objects.filter(
+        user_id=OuterRef('pk'),
+        status=PlanSubscription.Status.ACTIVE,
+        starts_at__lte=now,
+    ).filter(Q(ends_at__isnull=True) | Q(ends_at__gt=now))
+    return User.objects.annotate(
+        has_active_plan=Exists(active_subscriptions),
+    ).prefetch_related('wallets')
+
+
+def _admin_user_data(user):
+    data = _user_data(user)
+    data['has_active_plan'] = user.has_active_plan
+    data['balances'] = [
+        {
+            'currency': wallet.currency,
+            'available': str(wallet_balances(wallet)['available']),
+        }
+        for wallet in user.wallets.all()
+    ]
+    return data
 
 
 def _rule_data(rule):

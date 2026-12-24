@@ -6,6 +6,7 @@ from apps.ptc.views import (
     AdvertisementDetailView,
     AdvertisementListCreateView,
     AdvertisementPauseView,
+    ClickCancelView,
     ClickCompleteView,
     ClickListView,
     ClickSessionView,
@@ -23,5 +24,6 @@ urlpatterns = [
     path('ptc/advertisements/<uuid:ad_id>/pause/', AdvertisementPauseView.as_view(), name='ptc-advertisement-pause'),
     path('ptc/click-sessions/', ClickSessionView.as_view(), name='ptc-click-session'),
     path('ptc/click-sessions/<uuid:click_id>/complete/', ClickCompleteView.as_view(), name='ptc-click-complete'),
+    path('ptc/click-sessions/<uuid:click_id>/cancel/', ClickCancelView.as_view(), name='ptc-click-cancel'),
     path('ptc/clicks/', ClickListView.as_view(), name='ptc-click-list'),
 ]

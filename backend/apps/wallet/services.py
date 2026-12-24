@@ -128,6 +128,133 @@ def wallet_balances(wallet, *, lock=False):
     }
 
 
+def externally_funded_balance(wallet, *, available_account=None):
+    if available_account is None:
+        available_account = wallet.ledger_accounts.filter(
+            account_type=LedgerAccount.Type.AVAILABLE,
+            active=True,
+        ).first()
+    if available_account is None:
+        raise ValidationError('The wallet available account is not configured.')
+
+    movements = []
+    entries = (
+        LedgerEntry.objects
+        .filter(
+            account=available_account,
+            journal__state__in=[LedgerJournal.State.POSTED, LedgerJournal.State.REVERSED],
+        )
+        .select_related('journal')
+        .order_by('journal__created_at', 'journal_id', 'id')
+    )
+    current_journal_id = None
+    current_journal = None
+    debit = Decimal('0')
+    credit = Decimal('0')
+    for entry in entries.iterator():
+        if current_journal_id is not None and entry.journal_id != current_journal_id:
+            movements.append((current_journal, debit, credit))
+            debit = Decimal('0')
+            credit = Decimal('0')
+        current_journal_id = entry.journal_id
+        current_journal = entry.journal
+        if entry.side == LedgerEntry.Side.DEBIT:
+            debit += entry.amount
+        else:
+            credit += entry.amount
+    if current_journal_id is not None:
+        movements.append((current_journal, debit, credit))
+
+    release_journals = [
+        journal for journal, _, credit_amount in movements
+        if credit_amount > 0 and journal.journal_type in {
+            'admin_withdrawal_release',
+            'ptc_ad_budget_release',
+            'withdrawal_release',
+        }
+    ]
+    withdrawal_release_ids = {
+        journal.pk for journal in release_journals
+        if journal.journal_type in {'admin_withdrawal_release', 'withdrawal_release'}
+    }
+    withdrawal_reservations = {}
+    if withdrawal_release_ids:
+        from apps.withdrawals.models import WithdrawalRequest
+
+        withdrawal_reservations = dict(
+            WithdrawalRequest.objects.filter(
+                user=wallet.user,
+                settlement_journal_id__in=withdrawal_release_ids,
+            ).values_list('settlement_journal_id', 'reservation_journal_id')
+        )
+    ptc_advertisement_ids = {
+        journal.source_id for journal in release_journals
+        if journal.journal_type == 'ptc_ad_budget_release'
+    }
+    ptc_reservations = {}
+    if ptc_advertisement_ids:
+        from apps.ptc.models import Advertisement
+
+        ptc_reservations = {
+            str(ad_id): journal_id
+            for ad_id, journal_id in Advertisement.objects.filter(
+                owner=wallet.user,
+                currency=wallet.currency,
+                pk__in=ptc_advertisement_ids,
+                funding_journal__isnull=False,
+            ).values_list('pk', 'funding_journal_id')
+        }
+
+    funded_debits = {}
+    deposited_balance = Decimal('0')
+    reward_balance = Decimal('0')
+    for journal, debit_amount, credit_amount in movements:
+        if debit_amount:
+            if journal.journal_type == 'plan_subscription':
+                deposited_spent = min(deposited_balance, debit_amount)
+                reward_spent = min(reward_balance, debit_amount - deposited_spent)
+            else:
+                reward_spent = min(reward_balance, debit_amount)
+                deposited_spent = min(deposited_balance, debit_amount - reward_spent)
+            deposited_balance -= deposited_spent
+            reward_balance -= reward_spent
+            funded_debits[journal.pk] = {
+                'deposited': deposited_spent,
+                'reward': reward_spent,
+            }
+        if journal.journal_type == 'crypto_deposit_manual_credit':
+            deposited_balance += credit_amount
+            continue
+        if credit_amount <= 0:
+            continue
+        original_journal_id = None
+        if journal.journal_type in {
+            'admin_withdrawal_release',
+            'withdrawal_release',
+        }:
+            original_journal_id = withdrawal_reservations.get(journal.pk)
+        if original_journal_id is None and journal.journal_type == 'ptc_ad_budget_release':
+            original_journal_id = ptc_reservations.get(journal.source_id)
+        if original_journal_id is None and journal.journal_type == 'reversal':
+            original_journal_id = journal.reversal_of_id
+        if original_journal_id is not None:
+            allocation = funded_debits.get(original_journal_id)
+            if allocation is not None:
+                reward_restored = min(credit_amount, allocation['reward'])
+                deposited_restored = min(
+                    credit_amount - reward_restored,
+                    allocation['deposited'],
+                )
+                reward_balance += reward_restored
+                deposited_balance += deposited_restored
+                allocation['reward'] -= reward_restored
+                allocation['deposited'] -= deposited_restored
+        else:
+            reward_balance += credit_amount
+
+    return max(Decimal('0'), min(deposited_balance, account_balance(available_account)))
+
+
 @transaction.atomic
 def create_admin_wallet_transaction(
     *,

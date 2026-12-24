@@ -22,6 +22,7 @@ from django.urls import include, path
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
 import config.admin_registry
+from config.seo import robots, sitemap
 
 
 def health(request):
@@ -44,6 +45,8 @@ def health(request):
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('health/', health, name='health'),
+    path('robots.txt', robots, name='robots'),
+    path('sitemap.xml', sitemap, name='sitemap'),
     path('api/v1/auth/', include('apps.authentication.urls')),
     path('api/v1/', include('apps.profiles.urls')),
     path('api/v1/', include('apps.wallet.urls')),

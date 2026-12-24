@@ -304,7 +304,7 @@ class FixedPlanTests(TestCase):
             account_type=LedgerAccount.Type.ASSET,
         )
         post_journal(
-            journal_type='test_wallet_funding',
+            journal_type='crypto_deposit_manual_credit',
             source_type='test',
             source_id=str(user.pk),
             actor=admin_user,
@@ -407,7 +407,7 @@ class FixedPlanTests(TestCase):
             account_type=LedgerAccount.Type.ASSET,
         )
         post_journal(
-            journal_type='test_wallet_funding',
+            journal_type='crypto_deposit_manual_credit',
             source_type='test',
             source_id=str(user.pk),
             actor=user,
@@ -421,13 +421,13 @@ class FixedPlanTests(TestCase):
         client.force_authenticate(user)
         response = client.post(
             '/api/v1/subscriptions/',
-            {'plan_id': str(plan.pk)},
+            {'plan_id': str(plan.pk), 'use_deposited_balance': True},
             format='json',
             HTTP_IDEMPOTENCY_KEY='plan-purchase-test',
         )
         replay = client.post(
             '/api/v1/subscriptions/',
-            {'plan_id': str(plan.pk)},
+            {'plan_id': str(plan.pk), 'use_deposited_balance': True},
             format='json',
             HTTP_IDEMPOTENCY_KEY='plan-purchase-test',
         )
@@ -468,7 +468,7 @@ class FixedPlanTests(TestCase):
                     account_type=LedgerAccount.Type.ASSET,
                 )
                 post_journal(
-                    journal_type='test_wallet_funding',
+                    journal_type='crypto_deposit_manual_credit',
                     source_type='test',
                     source_id=str(user.pk),
                     actor=user,
@@ -482,7 +482,11 @@ class FixedPlanTests(TestCase):
 
                 response = client.post(
                     '/api/v1/subscriptions/',
-                    {'plan_id': str(plan.pk), 'billing_period': billing_period},
+                    {
+                        'plan_id': str(plan.pk),
+                        'billing_period': billing_period,
+                        'use_deposited_balance': True,
+                    },
                     format='json',
                     HTTP_IDEMPOTENCY_KEY=f'billing-period-{billing_period}',
                 )
@@ -772,7 +776,7 @@ class CouponPurchaseTests(TestCase):
             account_type=LedgerAccount.Type.ASSET,
         )
         post_journal(
-            journal_type='test_wallet_funding',
+            journal_type='crypto_deposit_manual_credit',
             source_type='test',
             source_id=str(self.user.pk),
             actor=self.user,
@@ -789,7 +793,11 @@ class CouponPurchaseTests(TestCase):
         )
         response = self.client.post(
             '/api/v1/subscriptions/',
-            {'plan_id': str(self.plan.pk), 'coupon_code': 'save10'},
+            {
+                'plan_id': str(self.plan.pk),
+                'coupon_code': 'save10',
+                'use_deposited_balance': True,
+            },
             format='json',
             HTTP_IDEMPOTENCY_KEY='coupon-purchase-test',
         )
@@ -814,7 +822,7 @@ class CouponPurchaseTests(TestCase):
             account_type=LedgerAccount.Type.ASSET,
         )
         post_journal(
-            journal_type='test_wallet_funding',
+            journal_type='crypto_deposit_manual_credit',
             source_type='test',
             source_id=str(self.user.pk),
             actor=self.user,
@@ -849,7 +857,11 @@ class CouponPurchaseTests(TestCase):
 
         response = self.client.post(
             '/api/v1/subscriptions/',
-            {'plan_id': str(self.plan.pk), 'coupon_code': 'planreferral10'},
+            {
+                'plan_id': str(self.plan.pk),
+                'coupon_code': 'planreferral10',
+                'use_deposited_balance': True,
+            },
             format='json',
             HTTP_IDEMPOTENCY_KEY='plan-referral-commission-test',
         )
@@ -868,7 +880,7 @@ class CouponPurchaseTests(TestCase):
         self.assertTrue(all(item.rule_snapshot['base_amount'] == '89.10000000' for item in commissions))
         self.assertTrue(all(item.ledger_journal_id is None for item in commissions))
 
-    def test_insufficient_balance_reports_exact_deposit_shortfall(self):
+    def test_reward_balance_is_not_accepted_as_plan_payment(self):
         wallet = ensure_wallet(self.user, 'USD')
         accounts = lock_wallet_accounts(wallet)
         funding = system_account(
@@ -882,8 +894,43 @@ class CouponPurchaseTests(TestCase):
             source_id=str(self.user.pk),
             actor=self.user,
             lines=[
-                (funding, LedgerEntry.Side.DEBIT, Decimal('12.00')),
-                (accounts[LedgerAccount.Type.AVAILABLE], LedgerEntry.Side.CREDIT, Decimal('12.00')),
+                (funding, LedgerEntry.Side.DEBIT, Decimal('120.00')),
+                (accounts[LedgerAccount.Type.AVAILABLE], LedgerEntry.Side.CREDIT, Decimal('120.00')),
+            ],
+        )
+
+        response = self.client.post(
+            '/api/v1/subscriptions/',
+            {'plan_id': str(self.plan.pk), 'use_deposited_balance': True},
+            format='json',
+            HTTP_IDEMPOTENCY_KEY='plan-purchase-shortfall-test',
+        )
+
+        self.assertEqual(response.status_code, 409)
+        self.assertEqual(response.data['error']['code'], 'insufficient_funds')
+        self.assertEqual(response.data['error']['fields']['required_amount'], '99.00000000')
+        self.assertEqual(response.data['error']['fields']['available_amount'], '0')
+        self.assertEqual(response.data['error']['fields']['deposit_amount'], '99.00')
+        self.assertEqual(response.data['error']['fields']['currency'], 'USD')
+        self.assertEqual(wallet_balances(wallet)['available'], Decimal('120.00000000'))
+        self.assertFalse(PlanSubscription.objects.filter(user=self.user).exists())
+
+    def test_purchase_without_wallet_consent_requests_the_full_price_and_preserves_deposit(self):
+        wallet = ensure_wallet(self.user, 'USD')
+        accounts = lock_wallet_accounts(wallet)
+        deposit_funding = system_account(
+            code=f'test:consent-deposit-funding:{self.user.pk}',
+            currency='USD',
+            account_type=LedgerAccount.Type.ASSET,
+        )
+        post_journal(
+            journal_type='crypto_deposit_manual_credit',
+            source_type='deposit_request',
+            source_id=str(self.user.pk),
+            actor=self.user,
+            lines=[
+                (deposit_funding, LedgerEntry.Side.DEBIT, Decimal('10.00')),
+                (accounts[LedgerAccount.Type.AVAILABLE], LedgerEntry.Side.CREDIT, Decimal('10.00')),
             ],
         )
 
@@ -891,13 +938,73 @@ class CouponPurchaseTests(TestCase):
             '/api/v1/subscriptions/',
             {'plan_id': str(self.plan.pk)},
             format='json',
-            HTTP_IDEMPOTENCY_KEY='plan-purchase-shortfall-test',
+            HTTP_IDEMPOTENCY_KEY='plan-purchase-wallet-consent-test',
         )
 
         self.assertEqual(response.status_code, 409)
-        self.assertEqual(response.data['error']['code'], 'insufficient_funds')
-        self.assertEqual(response.data['error']['fields']['deposit_amount'], '87.00')
-        self.assertEqual(response.data['error']['fields']['currency'], 'USD')
+        self.assertEqual(response.data['error']['fields']['required_amount'], '99.00000000')
+        self.assertEqual(response.data['error']['fields']['available_amount'], '0')
+        self.assertEqual(response.data['error']['fields']['deposit_amount'], '99.00')
+        self.assertEqual(wallet_balances(wallet)['available'], Decimal('10.00000000'))
+        self.assertFalse(PlanSubscription.objects.filter(user=self.user).exists())
+
+    def test_deposited_balance_reduces_the_plan_deposit_amount_but_rewards_remain_untouched(self):
+        wallet = ensure_wallet(self.user, 'USD')
+        accounts = lock_wallet_accounts(wallet)
+        deposit_funding = system_account(
+            code=f'test:coupon-deposit-funding:{self.user.pk}',
+            currency='USD',
+            account_type=LedgerAccount.Type.ASSET,
+        )
+        reward_funding = system_account(
+            code=f'test:coupon-reward-funding:{self.user.pk}',
+            currency='USD',
+            account_type=LedgerAccount.Type.ASSET,
+        )
+        post_journal(
+            journal_type='crypto_deposit_manual_credit',
+            source_type='deposit_request',
+            source_id=str(self.user.pk),
+            actor=self.user,
+            lines=[
+                (deposit_funding, LedgerEntry.Side.DEBIT, Decimal('20.00')),
+                (accounts[LedgerAccount.Type.AVAILABLE], LedgerEntry.Side.CREDIT, Decimal('20.00')),
+            ],
+        )
+        post_journal(
+            journal_type='ptc_click_reward',
+            source_type='test',
+            source_id=str(self.user.pk),
+            actor=self.user,
+            lines=[
+                (reward_funding, LedgerEntry.Side.DEBIT, Decimal('70.00')),
+                (accounts[LedgerAccount.Type.AVAILABLE], LedgerEntry.Side.CREDIT, Decimal('70.00')),
+            ],
+        )
+        post_journal(
+            journal_type='ptc_ad_budget_reservation',
+            source_type='test',
+            source_id=str(self.user.pk),
+            actor=self.user,
+            lines=[
+                (accounts[LedgerAccount.Type.AVAILABLE], LedgerEntry.Side.DEBIT, Decimal('50.00')),
+                (accounts[LedgerAccount.Type.RESERVED], LedgerEntry.Side.CREDIT, Decimal('50.00')),
+            ],
+        )
+
+        response = self.client.post(
+            '/api/v1/subscriptions/',
+            {'plan_id': str(self.plan.pk), 'use_deposited_balance': True},
+            format='json',
+            HTTP_IDEMPOTENCY_KEY='plan-purchase-mixed-balance-test',
+        )
+
+        self.assertEqual(response.status_code, 409)
+        self.assertEqual(response.data['error']['fields']['required_amount'], '99.00000000')
+        self.assertEqual(response.data['error']['fields']['available_amount'], '20.000000000')
+        self.assertEqual(response.data['error']['fields']['shortfall'], '79.000000000')
+        self.assertEqual(response.data['error']['fields']['deposit_amount'], '79.00')
+        self.assertEqual(wallet_balances(wallet)['available'], Decimal('40.000000000'))
         self.assertFalse(PlanSubscription.objects.filter(user=self.user).exists())
 
     def test_full_discount_activates_plan_without_creating_a_zero_value_journal(self):

@@ -61,6 +61,8 @@ Client-provided user IDs, balance, fee, payout state, and journal references are
 
 | Method | Endpoint | Access | Purpose |
 |---|---|---|---|
+| GET | `/admin/users/` | Staff with `accounts.manage_users` | Search users; includes current wallet balances, active-plan state, account status, and withdrawal policy |
+| PATCH | `/admin/users/{user_id}/` | Staff with `accounts.manage_users` | Update account status or withdrawal policy; an unset wait override uses the default 20 days, a custom value sets the wait after first plan purchase, and restriction exemption waives both the plan and wait requirements |
 | GET | `/admin/financial/users/?q=...` | Staff with `wallet.add_ledgerjournal` | Search users by email, name, or UUID |
 | GET | `/admin/users/{user_id}/wallets/` | Staff with `wallet.add_ledgerjournal` | Read server-derived available/reserved wallet balances |
 | GET | `/admin/financial/users/{user_id}/transactions/` | Staff with `wallet.add_ledgerjournal` | Read recent ledger entries and their manual descriptions/references |
@@ -81,7 +83,7 @@ The admin transaction body accepts `user_id`, `operation` (`deposit`, `withdrawa
 | GET | `/subscriptions/` | Authenticated | List own subscriptions; optional `status` filter; each entry identifies `activation_type` as `purchased`, `admin_grant`, or `legacy`, and includes a grant reason when available |
 | GET / POST | `/admin/coupons/` | Staff with `plans.manage_plans` | List coupons and create a coupon |
 
-If a plan purchase has insufficient funds, the API returns `insufficient_funds` with the exact `deposit_amount` and `currency`; the client can prefill the deposit request with that amount. Deposit still requires the existing manual staff review before funds are credited.
+`POST /subscriptions/` accepts optional `use_deposited_balance` (boolean, defaults to `false`). When `true`, only externally deposited funds are considered; earnings and rewards are excluded. If the selected balance cannot cover the full price, the API returns `insufficient_funds` with the remaining `deposit_amount`, but does not debit the wallet or activate the plan. When `false`, the full plan price is required and the wallet is left untouched. Deposit still requires the existing manual staff review before funds are credited.
 
 Django Admin plan activation requires `plans.manage_plan_activations`. Paid activation runs the normal wallet purchase service. Complimentary activation creates a separate `PlanGrant` and a normal entitlement subscription without wallet, payment, deposit, or revenue entries. Grants can be revoked in admin; grant and revocation actions are audited. Complimentary grants provide plan features and PTC limits but do not count as a posted paid purchase for withdrawal eligibility.
 

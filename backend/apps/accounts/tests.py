@@ -8,6 +8,7 @@ from django.urls import reverse
 from rest_framework.test import APIClient
 
 from apps.accounts.models import RoleAssignment, User
+from apps.wallet.services import ensure_wallet
 
 
 class DjangoAdminCrudTests(TestCase):
@@ -161,6 +162,7 @@ class DjangoAdminCrudTests(TestCase):
         self.assertFalse(apps.get_model('plans', 'Coupon').objects.filter(code='TOO-MUCH').exists())
 
 
+@override_settings(CACHES={'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache'}})
 class AdminUserManagementTests(TestCase):
     def setUp(self):
         self.admin = User.objects.create_superuser(
@@ -205,6 +207,53 @@ class AdminUserManagementTests(TestCase):
         )
 
         self.assertEqual(response.status_code, 400)
+
+    def test_staff_can_set_per_user_withdrawal_policy_and_view_user_balances(self):
+        ensure_wallet(self.member, 'USD')
+        response = self.client.patch(
+            f'/api/v1/admin/users/{self.member.pk}/',
+            {
+                'withdrawal_wait_days_override': 3,
+                'withdrawal_restriction_exempt': False,
+            },
+            format='json',
+        )
+
+        self.assertEqual(response.status_code, 200, response.data)
+        self.member.refresh_from_db()
+        self.assertEqual(self.member.withdrawal_wait_days_override, 3)
+        self.assertFalse(self.member.withdrawal_restriction_exempt)
+        self.assertEqual(response.data['withdrawal_wait_days_override'], 3)
+
+        listed = self.client.get('/api/v1/admin/users/?q=member')
+        user_data = listed.data['results'][0]
+        self.assertIn('has_active_plan', user_data)
+        self.assertIn('balances', user_data)
+        self.assertFalse(user_data['has_active_plan'])
+        self.assertEqual(user_data['balances'], [{'currency': 'USD', 'available': '0'}])
+        self.assertEqual(user_data['withdrawal_wait_days_override'], 3)
+
+    def test_staff_can_exempt_a_user_from_withdrawal_restrictions(self):
+        response = self.client.patch(
+            f'/api/v1/admin/users/{self.member.pk}/',
+            {'withdrawal_restriction_exempt': True},
+            format='json',
+        )
+
+        self.assertEqual(response.status_code, 200, response.data)
+        self.member.refresh_from_db()
+        self.assertTrue(self.member.withdrawal_restriction_exempt)
+
+    def test_withdrawal_wait_override_is_bounded(self):
+        response = self.client.patch(
+            f'/api/v1/admin/users/{self.member.pk}/',
+            {'withdrawal_wait_days_override': 3651},
+            format='json',
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.member.refresh_from_db()
+        self.assertIsNone(self.member.withdrawal_wait_days_override)
 
 
 class RolePermissionScopeTests(TestCase):

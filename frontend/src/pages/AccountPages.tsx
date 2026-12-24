@@ -19,7 +19,7 @@ import {
   Plus,
   UsersRound,
 } from 'lucide-react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { ApiTable } from '../components/ApiTable';
 import type { ApiColumn } from '../components/ApiTable';
 import { Button, EmptyState, Modal, Notice, PageTitle } from '../components/Primitives';
@@ -63,6 +63,12 @@ type TicketMessage = { id: string; sender_id: string; message: string; created_a
 type ClickSession = { id: string; advertisement_id: string; claim_token: string; started_at: string; duration_seconds: number };
 
 const PAGE_SIZE = 10;
+const PTC_RETURN_GRACE_SECONDS = 10;
+
+function getClickSecondsRemaining(session: ClickSession, elapsedViewingMs: number): number {
+  const remainingMs = session.duration_seconds * 1000 - elapsedViewingMs;
+  return Math.max(0, Math.ceil(remainingMs / 1000));
+}
 
 function useApiPage<T>(
   key: string,
@@ -277,7 +283,27 @@ export function DashboardPage() {
 
 export function DepositPage() {
   const [step, setStep] = useState<'amount' | 'address' | 'transaction'>('amount');
+  const location = useLocation();
   const [searchParams] = useSearchParams();
+  const planPurchaseState = location.state && typeof location.state === 'object'
+    ? (location.state as { planPurchase?: unknown }).planPurchase
+    : null;
+  const planPurchase = planPurchaseState && typeof planPurchaseState === 'object'
+    ? planPurchaseState as Record<string, unknown>
+    : null;
+  const planPurchaseRequired = typeof planPurchase?.requiredAmount === 'string'
+    ? planPurchase.requiredAmount
+    : '';
+  const planPurchaseAvailable = typeof planPurchase?.availableAmount === 'string'
+    ? planPurchase.availableAmount
+    : '';
+  const planPurchaseDeposit = typeof planPurchase?.depositAmount === 'string'
+    ? planPurchase.depositAmount
+    : '';
+  const planPurchaseCurrency = typeof planPurchase?.currency === 'string'
+    ? planPurchase.currency
+    : 'USD';
+  const useDepositedBalance = planPurchase?.useDepositedBalance === true;
   const requestedDepositAmount = searchParams.get('amount') ?? '';
   const [amount, setAmount] = useState(
     /^\d+(\.\d{1,2})?$/.test(requestedDepositAmount) && !/^0*\.?0*$/.test(requestedDepositAmount)
@@ -408,6 +434,14 @@ export function DepositPage() {
       >
         Deposit funds
       </PageTitle>
+      {planPurchaseRequired && planPurchaseAvailable && planPurchaseDeposit ? (
+        <Notice kind="info">
+          {useDepositedBalance
+            ? `This plan costs ${formatCurrency(planPurchaseRequired, planPurchaseCurrency)}. Your deposited wallet balance of ${formatCurrency(planPurchaseAvailable, planPurchaseCurrency)} will be applied after the full payment is available; please deposit the remaining ${formatCurrency(planPurchaseDeposit, planPurchaseCurrency)}.`
+            : `You chose not to use your deposited wallet balance. Please deposit the full plan price of ${formatCurrency(planPurchaseDeposit, planPurchaseCurrency)}.`}
+          {' '}Earnings and rewards will not be used. After your deposit is approved, return to Plans to confirm the purchase.
+        </Notice>
+      ) : null}
       <section className="deposit-workflow" aria-label="Cryptocurrency deposit">
         <ol className="deposit-progress" aria-label="Deposit steps">
           <li className={step === 'amount' ? 'is-current' : 'is-complete'}><span>1</span><strong>Amount &amp; network</strong></li>
@@ -460,7 +494,7 @@ export function DepositPage() {
               </div>
               <span className="deposit-currency-tag">Credit currency · USD</span>
             </div>
-            {amount === requestedDepositAmount && requestedDepositAmount ? (
+            {amount === requestedDepositAmount && requestedDepositAmount && !planPurchaseRequired ? (
               <Notice>
                 Your plan purchase is short by {formatCurrency(requestedDepositAmount, 'USD')}. Request a deposit for this amount; after staff review credits it, return to Plans and confirm the purchase.
               </Notice>
@@ -1157,12 +1191,28 @@ export function PtcAdsPage() {
   const [activeAd, setActiveAd] = useState<Advertisement | null>(null);
   const [clickSession, setClickSession] = useState<ClickSession | null>(null);
   const [seconds, setSeconds] = useState(0);
+  const [starting, setStarting] = useState(false);
+  const [returnedEarly, setReturnedEarly] = useState(false);
+  const [cancelCountdown, setCancelCountdown] = useState(PTC_RETURN_GRACE_SECONDS);
+  const [isViewingAd, setIsViewingAd] = useState(false);
+  const [viewCancelled, setViewCancelled] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
+  const [cancelFailed, setCancelFailed] = useState(false);
   const [feedback, setFeedback] = useState<Feedback>(null);
   const [result, setResult] = useState<{ reward_amount: string; currency: string; referral_commission?: string | null } | null>(null);
   const [completing, setCompleting] = useState(false);
   const completedRef = useRef(false);
   const startKeyRef = useRef<string | null>(null);
   const completeKeyRef = useRef<string | null>(null);
+  const didLeavePageRef = useRef(false);
+  const sessionStartedRef = useRef(false);
+  const cancelWhenStartedRef = useRef(false);
+  const closeAfterCancellationRef = useRef(false);
+  const cancelInProgressRef = useRef(false);
+  const elapsedViewingMsRef = useRef(0);
+  const viewingStartedAtRef = useRef<number | null>(null);
+  const advertiserWindowRef = useRef<Window | null>(null);
+  const cancelReasonRef = useRef('');
   const loadMoreRef = useRef<HTMLDivElement>(null);
   const client = useQueryClient();
   const query = useInfiniteQuery({
@@ -1183,18 +1233,106 @@ export function PtcAdsPage() {
     queryKey: ['ptc-access'],
     queryFn: () => apiRequest<PtcAccess>('/ptc/access/'),
   });
-  const start = async (ad: Advertisement, retry = false) => {
-    if (!retry) {
-      startKeyRef.current = crypto.randomUUID();
-      completeKeyRef.current = null;
-    }
-    if (!startKeyRef.current) startKeyRef.current = crypto.randomUUID();
+  const openAd = (ad: Advertisement) => {
+    startKeyRef.current = null;
+    completeKeyRef.current = null;
+    didLeavePageRef.current = false;
+    sessionStartedRef.current = false;
+    cancelWhenStartedRef.current = false;
+    closeAfterCancellationRef.current = false;
+    elapsedViewingMsRef.current = 0;
+    viewingStartedAtRef.current = null;
+    cancelReasonRef.current = '';
     setFeedback(null);
     setResult(null);
     setClickSession(null);
+    setSeconds(0);
+    setStarting(false);
+    setReturnedEarly(false);
+    setCancelCountdown(PTC_RETURN_GRACE_SECONDS);
+    setIsViewingAd(false);
+    setViewCancelled(false);
+    setCancelling(false);
+    setCancelFailed(false);
     setCompleting(false);
     completedRef.current = false;
     setActiveAd(ad);
+  };
+  const reset = () => {
+    const advertiserWindow = advertiserWindowRef.current;
+    if (advertiserWindow && !advertiserWindow.closed) advertiserWindow.close();
+    advertiserWindowRef.current = null;
+    setActiveAd(null);
+    setClickSession(null);
+    setSeconds(0);
+    setResult(null);
+    setFeedback(null);
+    setCompleting(false);
+    setStarting(false);
+    setReturnedEarly(false);
+    setCancelCountdown(PTC_RETURN_GRACE_SECONDS);
+    setIsViewingAd(false);
+    setViewCancelled(false);
+    setCancelling(false);
+    setCancelFailed(false);
+    didLeavePageRef.current = false;
+    sessionStartedRef.current = false;
+    cancelWhenStartedRef.current = false;
+    closeAfterCancellationRef.current = false;
+    cancelInProgressRef.current = false;
+    elapsedViewingMsRef.current = 0;
+    viewingStartedAtRef.current = null;
+    cancelReasonRef.current = '';
+    startKeyRef.current = null;
+    completeKeyRef.current = null;
+    completedRef.current = true;
+  };
+  const cancelClickSession = useCallback(async (
+    session: ClickSession,
+    reason: string,
+    closeModal = false,
+  ) => {
+    if (cancelInProgressRef.current || result || completing) return;
+    cancelReasonRef.current = reason;
+    cancelInProgressRef.current = true;
+    setCancelling(true);
+    setCancelFailed(false);
+    try {
+      await apiRequest(`/ptc/click-sessions/${session.id}/cancel/`, {
+        method: 'POST',
+        body: JSON.stringify({ claim_token: session.claim_token }),
+      });
+      const advertiserWindow = advertiserWindowRef.current;
+      if (advertiserWindow && !advertiserWindow.closed) advertiserWindow.close();
+      advertiserWindowRef.current = null;
+      sessionStartedRef.current = false;
+      viewingStartedAtRef.current = null;
+      setIsViewingAd(false);
+      setClickSession(null);
+      setSeconds(0);
+      setReturnedEarly(false);
+      setViewCancelled(!closeModal);
+      setFeedback(closeModal ? null : { kind: 'error', message: reason });
+      void client.invalidateQueries({ queryKey: ['ptc-access'] });
+      if (closeModal || closeAfterCancellationRef.current) {
+        setActiveAd(null);
+        setViewCancelled(false);
+        setFeedback(null);
+        closeAfterCancellationRef.current = false;
+      }
+    } catch (error) {
+      setCancelFailed(true);
+      setFeedback({ kind: 'error', message: `Could not cancel this view session. ${getApiErrorMessage(error)}` });
+    } finally {
+      cancelInProgressRef.current = false;
+      setCancelling(false);
+    }
+  }, [client, completing, result]);
+  const start = async (ad: Advertisement) => {
+    if (starting || clickSession) return;
+    if (!startKeyRef.current) startKeyRef.current = crypto.randomUUID();
+    setFeedback(null);
+    setStarting(true);
     try {
       const response = await apiRequest<ClickSession>('/ptc/click-sessions/', {
         method: 'POST',
@@ -1203,23 +1341,68 @@ export function PtcAdsPage() {
       });
       startKeyRef.current = null;
       setClickSession(response);
-      const elapsedSeconds = Math.max(0, Math.floor((Date.now() - new Date(response.started_at).getTime()) / 1000));
-      setSeconds(Math.max(0, response.duration_seconds - elapsedSeconds));
+      const elapsedViewingMs = elapsedViewingMsRef.current
+        + (viewingStartedAtRef.current === null ? 0 : Date.now() - viewingStartedAtRef.current);
+      const remaining = getClickSecondsRemaining(response, elapsedViewingMs);
+      setSeconds(remaining);
+      if (didLeavePageRef.current && viewingStartedAtRef.current === null && remaining > 0) {
+        setReturnedEarly(true);
+        setCancelCountdown(PTC_RETURN_GRACE_SECONDS);
+      }
       void client.invalidateQueries({ queryKey: ['ptc-access'] });
+      if (cancelWhenStartedRef.current || advertiserWindowRef.current?.closed) {
+        await cancelClickSession(
+          response,
+          'The advertiser window was closed, so this view was cancelled.',
+          closeAfterCancellationRef.current,
+        );
+      }
     } catch (error) {
       setFeedback({ kind: 'error', message: getApiErrorMessage(error) });
+    } finally {
+      setStarting(false);
     }
   };
-  const reset = () => {
-    setActiveAd(null);
-    setClickSession(null);
-    setSeconds(0);
-    setResult(null);
+  const openAdvertiser = (ad: Advertisement) => {
+    if (starting || clickSession) return;
+    const advertiserWindow = window.open(ad.destination_url, '_blank');
+    if (!advertiserWindow) {
+      setFeedback({ kind: 'error', message: 'Allow pop-ups to open the advertiser page and start this view.' });
+      return;
+    }
+    advertiserWindow.opener = null;
+    advertiserWindowRef.current = advertiserWindow;
+    sessionStartedRef.current = true;
+    didLeavePageRef.current = false;
+    cancelWhenStartedRef.current = false;
+    elapsedViewingMsRef.current = 0;
+    viewingStartedAtRef.current = null;
     setFeedback(null);
-    setCompleting(false);
-    startKeyRef.current = null;
-    completeKeyRef.current = null;
-    completedRef.current = true;
+    setReturnedEarly(false);
+    void start(ad);
+  };
+  const returnToAdvertiser = (session: ClickSession) => {
+    const advertiserWindow = advertiserWindowRef.current;
+    if (!advertiserWindow || advertiserWindow.closed) {
+      void cancelClickSession(session, 'The advertiser window was closed, so this view was cancelled.');
+      return;
+    }
+    advertiserWindow.focus();
+  };
+  const dismissAd = () => {
+    if (cancelling) return;
+    if (clickSession && !result && !viewCancelled) {
+      closeAfterCancellationRef.current = true;
+      void cancelClickSession(clickSession, 'This view was cancelled.', true);
+      return;
+    }
+    if (starting) {
+      cancelWhenStartedRef.current = true;
+      closeAfterCancellationRef.current = true;
+      setFeedback({ kind: 'error', message: 'Cancelling this view session…' });
+      return;
+    }
+    reset();
   };
   const completeView = useCallback(async () => {
     if (!clickSession || !completeKeyRef.current && !completedRef.current) return;
@@ -1252,14 +1435,121 @@ export function PtcAdsPage() {
   useEffect(() => {
     if (!clickSession || result || feedback?.kind === 'error') return undefined;
     if (seconds <= 0) {
+      setReturnedEarly(false);
       if (completedRef.current) return undefined;
       completedRef.current = true;
       void completeView();
       return undefined;
     }
-    const timer = window.setTimeout(() => setSeconds((value) => value - 1), 1000);
-    return () => window.clearTimeout(timer);
+    return undefined;
   }, [clickSession, completeView, feedback?.kind, result, seconds]);
+  useEffect(() => {
+    if (!clickSession || result || feedback?.kind === 'error' || !isViewingAd) return undefined;
+    const updateTimer = () => {
+      const elapsedViewingMs = elapsedViewingMsRef.current
+        + (viewingStartedAtRef.current === null ? 0 : Date.now() - viewingStartedAtRef.current);
+      setSeconds(getClickSecondsRemaining(clickSession, elapsedViewingMs));
+    };
+    const timer = window.setInterval(updateTimer, 1000);
+    updateTimer();
+    return () => window.clearInterval(timer);
+  }, [clickSession, feedback?.kind, isViewingAd, result]);
+  useEffect(() => {
+    if (!activeAd) return undefined;
+    const elapsedViewingMs = () => elapsedViewingMsRef.current
+      + (viewingStartedAtRef.current === null ? 0 : Date.now() - viewingStartedAtRef.current);
+    const handleAdWindowClosed = () => {
+      const advertiserWindow = advertiserWindowRef.current;
+      if (!advertiserWindow?.closed) return false;
+      if (clickSession) {
+        void cancelClickSession(clickSession, 'The advertiser window was closed, so this view was cancelled.');
+      } else if (starting) {
+        cancelWhenStartedRef.current = true;
+      }
+      return true;
+    };
+    const startViewing = () => {
+      if (!sessionStartedRef.current || handleAdWindowClosed()) return;
+      didLeavePageRef.current = true;
+      if (viewingStartedAtRef.current === null) {
+        viewingStartedAtRef.current = Date.now();
+        setIsViewingAd(true);
+        setReturnedEarly(false);
+      }
+    };
+    const pauseViewing = () => {
+      if (viewingStartedAtRef.current === null) return;
+      elapsedViewingMsRef.current += Date.now() - viewingStartedAtRef.current;
+      viewingStartedAtRef.current = null;
+      setIsViewingAd(false);
+      if (!clickSession) return;
+      const remaining = getClickSecondsRemaining(clickSession, elapsedViewingMs());
+      setSeconds(remaining);
+      if (remaining > 0) {
+        setReturnedEarly(true);
+        setCancelCountdown(PTC_RETURN_GRACE_SECONDS);
+      }
+    };
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        startViewing();
+      } else if (!handleAdWindowClosed()) {
+        pauseViewing();
+      }
+    };
+    const handlePageBlur = () => {
+      startViewing();
+    };
+    const handlePageFocus = () => {
+      if (!handleAdWindowClosed()) pauseViewing();
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('pageshow', handlePageFocus);
+    window.addEventListener('focus', handlePageFocus);
+    window.addEventListener('blur', handlePageBlur);
+    window.addEventListener('pagehide', handlePageBlur);
+    if (document.visibilityState === 'hidden') startViewing();
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('pageshow', handlePageFocus);
+      window.removeEventListener('focus', handlePageFocus);
+      window.removeEventListener('blur', handlePageBlur);
+      window.removeEventListener('pagehide', handlePageBlur);
+    };
+  }, [activeAd, cancelClickSession, clickSession, starting]);
+  useEffect(() => {
+    if (!activeAd || !advertiserWindowRef.current || cancelFailed) return undefined;
+    const checkAdvertiserWindow = () => {
+      if (!advertiserWindowRef.current?.closed) return;
+      if (clickSession) {
+        void cancelClickSession(clickSession, 'The advertiser window was closed, so this view was cancelled.');
+      } else if (starting) {
+        cancelWhenStartedRef.current = true;
+      }
+    };
+    const interval = window.setInterval(checkAdvertiserWindow, 500);
+    return () => window.clearInterval(interval);
+  }, [activeAd, cancelClickSession, cancelFailed, clickSession, starting]);
+  useEffect(() => {
+    if (!returnedEarly || !clickSession || result || viewCancelled || cancelFailed) return undefined;
+    const deadline = Date.now() + PTC_RETURN_GRACE_SECONDS * 1000;
+    const updateCountdown = () => {
+      if (advertiserWindowRef.current?.closed) {
+        void cancelClickSession(clickSession, 'The advertiser window was closed, so this view was cancelled.');
+        return;
+      }
+      const remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+      setCancelCountdown(remaining);
+      if (remaining === 0) {
+        void cancelClickSession(
+          clickSession,
+          'You did not return to the advertiser page in time, so this view was cancelled.',
+        );
+      }
+    };
+    const interval = window.setInterval(updateCountdown, 250);
+    return () => window.clearInterval(interval);
+  }, [cancelFailed, cancelClickSession, clickSession, result, returnedEarly, viewCancelled]);
   useEffect(() => {
     const sentinel = loadMoreRef.current;
     if (!sentinel || !query.hasNextPage || query.isFetchingNextPage || typeof IntersectionObserver === 'undefined') return undefined;
@@ -1298,7 +1588,7 @@ export function PtcAdsPage() {
               <div className="ptc-task-card-heading"><h2>{ad.title}</h2><span>{ad.duration_seconds}s</span></div>
               <p>{ad.description || 'Visit this advertiser page and complete the timed view to earn the displayed reward.'}</p>
               <div className="ptc-task-card-reward"><span>Reward</span><strong>{ad.reward_per_view ? formatCurrency(ad.reward_per_view, ad.currency) : 'Standard reward'}</strong></div>
-              <Button type="button" variant="outline" disabled={access.data?.requires_plan || access.data?.remaining_today === 0 || Boolean(access.data?.active_view)} onClick={() => void start(ad)}>View advertisement</Button>
+              <Button type="button" variant="outline" disabled={access.data?.requires_plan || access.data?.remaining_today === 0 || Boolean(access.data?.active_view)} onClick={() => openAd(ad)}>View advertisement</Button>
             </article>
           ))}
         </div>
@@ -1308,20 +1598,47 @@ export function PtcAdsPage() {
       {query.isFetchNextPageError ? <div className="ptc-load-state"><QueryError error={query.error} /><Button type="button" variant="outline" onClick={() => void query.fetchNextPage()}>Retry loading more</Button></div> : null}
       {query.data && !query.hasNextPage ? <p className="ptc-load-state">You’ve reached the end of the available advertisements.</p> : null}
       {activeAd ? (
-        <Modal title={activeAd.title} onClose={reset}>
+        <Modal title={activeAd.title} onClose={dismissAd}>
           <p>{activeAd.description}</p>
-          {feedback ? <FeedbackMessage feedback={feedback} /> : null}
-          {!clickSession && !feedback ? <p role="status">Starting a server-authorized view session…</p> : null}
-          {clickSession && !result && feedback?.kind !== 'error' ? (
+          {feedback && !viewCancelled ? <FeedbackMessage feedback={feedback} /> : null}
+          {viewCancelled ? (
             <>
-              <p>Open the advertiser page, keep this session active, and wait for the required server-side viewing time.</p>
-              <a className="button button--outline" href={activeAd.destination_url} target="_blank" rel="noopener noreferrer">Open advertisement</a>
-              <p role="status">Time remaining: {seconds}s</p>
-              {completing ? <p role="status">Verifying the completed view…</p> : null}
+              <Notice kind="error">{feedback?.message ?? 'This view was cancelled.'}</Notice>
+              <Button type="button" onClick={reset}>Close</Button>
             </>
           ) : null}
-          {!clickSession && feedback?.kind === 'error' ? <Button type="button" variant="outline" onClick={() => activeAd && void start(activeAd, true)}>Retry starting view</Button> : null}
-          {clickSession && feedback?.kind === 'error' ? <Button type="button" busy={completing} onClick={() => { completedRef.current = true; void completeView(); }}>Retry reward confirmation</Button> : null}
+          {!clickSession && !viewCancelled ? (
+            <>
+              <p>Open the advertiser page and keep it active. The timer only runs while that page is open.</p>
+              <Button type="button" variant="outline" disabled={starting} onClick={() => openAdvertiser(activeAd)}>
+                {starting ? 'Starting view session…' : feedback?.kind === 'error' ? 'Retry and open advertisement' : 'Open advertisement and start timer'}
+              </Button>
+            </>
+          ) : null}
+          {clickSession && !result && !viewCancelled ? (
+            <>
+              <p>{isViewingAd ? 'Keep the advertiser page open. Viewing time is being counted.' : 'The timer is paused while you are on this page.'}</p>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={cancelling}
+                onClick={() => cancelFailed
+                  ? void cancelClickSession(clickSession, cancelReasonRef.current || 'This view was cancelled.')
+                  : returnToAdvertiser(clickSession)}
+              >
+                {cancelFailed ? 'Retry cancellation' : 'Return to advertiser page'}
+              </Button>
+              <p className={returnedEarly ? 'ptc-viewing-timer ptc-viewing-timer--warning' : 'ptc-viewing-timer'} role="status" aria-live="polite">
+                Time remaining: {seconds}s
+              </p>
+              {returnedEarly ? <Notice kind="error">
+                The timer is paused. Return to the advertiser page within {cancelCountdown}s or this view will be cancelled.
+              </Notice> : null}
+              {completing ? <p role="status">Verifying the completed view…</p> : null}
+              {cancelling ? <p role="status">Cancelling this view session…</p> : null}
+            </>
+          ) : null}
+          {clickSession && feedback?.kind === 'error' && !cancelFailed && !viewCancelled ? <Button type="button" busy={completing} onClick={() => { completedRef.current = true; void completeView(); }}>Retry reward confirmation</Button> : null}
           {result ? <Notice kind="success">Reward recorded: {formatCurrency(result.reward_amount, result.currency)}{result.referral_commission ? ` · Your referrer earned ${formatCurrency(result.referral_commission, 'USD')}` : ''}</Notice> : null}
         </Modal>
       ) : null}

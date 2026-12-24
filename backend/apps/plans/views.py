@@ -56,6 +56,7 @@ class CouponQuoteSerializer(serializers.Serializer):
 class SubscriptionCreateSerializer(serializers.Serializer):
     plan_id = serializers.UUIDField()
     coupon_code = serializers.CharField(max_length=32, trim_whitespace=True, required=False, allow_blank=True)
+    use_deposited_balance = serializers.BooleanField(required=False, default=False)
     billing_period = serializers.ChoiceField(
         choices=tuple(BILLING_PERIODS),
         required=False,
@@ -236,10 +237,15 @@ class SubscriptionListCreateView(APIView):
         return paginator.get_paginated_response(results)
 
     def post(self, request):
-        unexpected_fields = set(request.data) - {'plan_id', 'coupon_code', 'billing_period'}
+        unexpected_fields = set(request.data) - {
+            'plan_id',
+            'coupon_code',
+            'billing_period',
+            'use_deposited_balance',
+        }
         if unexpected_fields:
             raise serializers.ValidationError(
-                {'detail': 'Only plan_id, billing_period, and an optional coupon_code may be submitted.'}
+                {'detail': 'Only plan_id, billing_period, optional coupon_code, and use_deposited_balance may be submitted.'}
             )
         serializer = SubscriptionCreateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -255,6 +261,7 @@ class SubscriptionListCreateView(APIView):
             idempotency_key=request.headers.get('Idempotency-Key'),
             coupon_code=serializer.validated_data.get('coupon_code'),
             billing_period=serializer.validated_data['billing_period'],
+            use_deposited_balance=serializer.validated_data['use_deposited_balance'],
             request=request,
         )
         return Response(result, status=code)

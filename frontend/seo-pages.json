@@ -1,0 +1,144 @@
+{
+  "/": {
+    "title": "Adsenze | PTC Advertising and Publisher Platform",
+    "description": "Adsenze connects advertisers and publishers through pay-to-click advertising, campaign management, and publisher rewards."
+  },
+  "/about": {
+    "title": "About Adsenze | Advertising and Publisher Platform",
+    "description": "Learn about Adsenze, a platform for advertisers and publishers to manage pay-to-click campaigns and advertising engagement."
+  },
+  "/blog": {
+    "title": "Advertising and Publisher Insights | Adsenze Blog",
+    "description": "Read Adsenze articles and updates about digital advertising, publisher campaigns, and pay-to-click platforms."
+  },
+  "/contact": {
+    "title": "Contact Adsenze | Support and Inquiries",
+    "description": "Contact Adsenze for questions about advertising campaigns, publisher accounts, plans, or platform support."
+  },
+  "/plans": {
+    "title": "Adsenze Plans | Publisher Platform Membership",
+    "description": "Compare Adsenze plans, review billing periods, and see the features available to publishers."
+  },
+  "/policy/payment-policy": {
+    "title": "Payment Policy | Adsenze",
+    "description": "Review Adsenze payment, deposit, withdrawal, and account balance policies."
+  },
+  "/policy/privacy-policy": {
+    "title": "Privacy Policy | Adsenze",
+    "description": "Read how Adsenze handles account information and personal data."
+  },
+  "/policy/support-policy": {
+    "title": "Support Policy | Adsenze",
+    "description": "Find information about Adsenze support channels and customer assistance."
+  },
+  "/user/login": {
+    "title": "Sign In | Adsenze",
+    "description": "Sign in to your Adsenze account.",
+    "noindex": true
+  },
+  "/user/register": {
+    "title": "Create an Account | Adsenze",
+    "description": "Create an Adsenze account to access publisher and advertising platform features.",
+    "noindex": true
+  },
+  "/user/verify-email": {
+    "title": "Verify Your Email | Adsenze",
+    "description": "Verify the email address associated with your Adsenze account.",
+    "noindex": true
+  },
+  "/not-found": {
+    "title": "Page Not Found | Adsenze",
+    "description": "The requested Adsenze page could not be found.",
+    "noindex": true
+  },
+  "/ticket": {
+    "title": "Support Tickets | Adsenze",
+    "description": "Manage your Adsenze support tickets.",
+    "noindex": true
+  },
+  "/ticket/new": {
+    "title": "Contact Support | Adsenze",
+    "description": "Create a support request for your Adsenze account.",
+    "noindex": true
+  },
+  "/user/change-password": {
+    "title": "Change Password | Adsenze",
+    "description": "Update your Adsenze account password.",
+    "noindex": true
+  },
+  "/user/commissions": {
+    "title": "Referral Commissions | Adsenze",
+    "description": "Review referral commissions associated with your Adsenze account.",
+    "noindex": true
+  },
+  "/user/dashboard": {
+    "title": "Account Dashboard | Adsenze",
+    "description": "View your Adsenze account activity and plan.",
+    "noindex": true
+  },
+  "/site/dashboard": {
+    "title": "Admin Dashboard | Adsenze",
+    "description": "Manage the Adsenze platform.",
+    "noindex": true
+  },
+  "/admin/dashboard": {
+    "title": "Admin Dashboard | Adsenze",
+    "description": "Manage the Adsenze platform.",
+    "noindex": true
+  },
+  "/user/deposit": {
+    "title": "Deposit Funds | Adsenze",
+    "description": "Review available deposit methods for your Adsenze account.",
+    "noindex": true
+  },
+  "/user/deposit/history": {
+    "title": "Deposit History | Adsenze",
+    "description": "Review deposit requests for your Adsenze account.",
+    "noindex": true
+  },
+  "/user/profile-setting": {
+    "title": "Profile Settings | Adsenze",
+    "description": "Manage your Adsenze account profile.",
+    "noindex": true
+  },
+  "/user/ptc": {
+    "title": "Available PTC Ads | Adsenze",
+    "description": "Browse available pay-to-click advertisements in your Adsenze account.",
+    "noindex": true
+  },
+  "/user/ptc/clicks": {
+    "title": "PTC Activity | Adsenze",
+    "description": "Review pay-to-click activity in your Adsenze account.",
+    "noindex": true
+  },
+  "/user/ptc/my-ads": {
+    "title": "My Advertising Campaigns | Adsenze",
+    "description": "Manage your Adsenze advertising campaigns.",
+    "noindex": true
+  },
+  "/user/referred-users": {
+    "title": "Referred Users | Adsenze",
+    "description": "Review users referred through your Adsenze account.",
+    "noindex": true
+  },
+  "/user/transactions": {
+    "title": "Account Transactions | Adsenze",
+    "description": "Review wallet transactions associated with your Adsenze account.",
+    "noindex": true
+  },
+  "/user/twofactor": {
+    "title": "Two-Factor Security | Adsenze",
+    "description": "Manage two-factor security for your Adsenze account.",
+    "noindex": true
+  },
+  "/user/withdraw": {
+    "title": "Withdraw Funds | Adsenze",
+    "description": "Review withdrawal options for your Adsenze account.",
+    "noindex": true
+  },
+  "/user/withdraw/history": {
+    "title": "Withdrawal History | Adsenze",
+    "description": "Review withdrawal requests for your Adsenze account.",
+    "noindex": true
+  }
+}

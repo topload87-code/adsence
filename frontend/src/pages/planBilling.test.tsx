@@ -4,8 +4,9 @@ import type { ReactElement } from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DashboardLayout, PublicLayout } from '../components/Layouts';
-import { DashboardPage, ProfilePage } from './AccountPages';
-import { PlansPage } from './PublicPages';
+import { ApiError } from '../lib/api';
+import { DashboardPage, DepositPage, ProfilePage, PtcAdsPage } from './AccountPages';
+import { HomePage, PlansPage } from './PublicPages';
 
 const mocks = vi.hoisted(() => ({
   apiRequest: vi.fn(),
@@ -16,10 +17,21 @@ const mocks = vi.hoisted(() => ({
 vi.mock('../lib/api', () => ({
   ApiError: class ApiError extends Error {
     code = '';
+    fieldErrors?: Record<string, unknown>;
+
+    constructor(message: string, _status: number, payload?: { error?: { code?: string; fields?: Record<string, unknown> } }) {
+      super(message);
+      this.code = payload?.error?.code ?? '';
+      this.fieldErrors = payload?.error?.fields;
+    }
   },
   apiRequest: mocks.apiRequest,
   getApiErrorMessage: (error: unknown) => error instanceof Error ? error.message : 'Request failed',
-  getApiFieldError: () => undefined,
+  getApiFieldError: (error: unknown, field: string) => {
+    if (!(error instanceof Error) || !('fieldErrors' in error)) return undefined;
+    const value = (error as Error & { fieldErrors?: Record<string, unknown> }).fieldErrors?.[field];
+    return typeof value === 'string' ? value : undefined;
+  },
   withQuery: (path: string, params: Record<string, string | number | undefined>) => {
     const query = new URLSearchParams();
     Object.entries(params).forEach(([key, value]) => {
@@ -200,6 +212,7 @@ describe('plan billing and current subscription UI', () => {
     await screen.findByRole('heading', { name: 'Google Pro' });
     fireEvent.click(screen.getByRole('button', { name: /Quarterly.*Save 10%/ }));
     fireEvent.click(screen.getAllByRole('button', { name: 'Buy plan' })[0]);
+    fireEvent.click(screen.getByRole('checkbox', { name: /Use my deposited wallet balance/ }));
     fireEvent.click(await screen.findByRole('button', { name: 'Confirm and pay' }));
 
     await waitFor(() => expect(purchasePayload).toBeDefined());
@@ -207,8 +220,85 @@ describe('plan billing and current subscription UI', () => {
       plan_id: 'plan-pro',
       coupon_code: '',
       billing_period: 'quarterly',
+      use_deposited_balance: true,
     });
     expect(screen.getByText(/Google Pro Quarterly plan purchased/)).toBeInTheDocument();
+  });
+
+  it('explains the deposited-balance portion and prefills only the remaining deposit amount', async () => {
+    vi.stubGlobal('crypto', { randomUUID: () => 'purchase-request-key' });
+    mocks.apiRequest.mockImplementation(async (path: string, options?: { method?: string }) => {
+      if (path.startsWith('/plans/')) return { count: plans.length, next: null, previous: null, results: plans };
+      if (path === '/subscriptions/' && options?.method === 'POST') {
+        throw new ApiError('Insufficient deposited balance', 409, {
+          error: {
+            code: 'insufficient_funds',
+            fields: {
+              required_amount: '99.00000000',
+              available_amount: '20.00000000',
+              deposit_amount: '79.00',
+              currency: 'USD',
+            },
+          },
+        });
+      }
+      if (path === '/deposits/options/') return { results: [] };
+      return { count: 0, next: null, previous: null, results: [] };
+    });
+    renderWithProviders(
+      <Routes>
+        <Route path="/" element={<PlansPage />} />
+        <Route path="/user/deposit" element={<DepositPage />} />
+      </Routes>,
+    );
+
+    await screen.findByRole('heading', { name: 'Google Pro' });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Buy plan' })[0]);
+    fireEvent.click(screen.getByRole('checkbox', { name: /Use my deposited wallet balance/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Confirm and pay' }));
+
+    expect(await screen.findByRole('heading', { name: 'Deposit funds' })).toBeInTheDocument();
+    expect(screen.getByText(/Your deposited wallet balance of \$20 will be applied.*remaining \$79.*Earnings and rewards will not be used/)).toBeInTheDocument();
+    expect(screen.getByLabelText('Deposit amount (USD)')).toHaveValue('79.00');
+  });
+
+  it('requests the full plan price when the user declines wallet-balance use', async () => {
+    vi.stubGlobal('crypto', { randomUUID: () => 'purchase-request-key' });
+    let purchasePayload: Record<string, unknown> | undefined;
+    mocks.apiRequest.mockImplementation(async (path: string, options?: { method?: string; body?: string }) => {
+      if (path.startsWith('/plans/')) return { count: plans.length, next: null, previous: null, results: plans };
+      if (path === '/subscriptions/' && options?.method === 'POST') {
+        purchasePayload = JSON.parse(options.body ?? '{}') as Record<string, unknown>;
+        throw new ApiError('Insufficient deposited balance', 409, {
+          error: {
+            code: 'insufficient_funds',
+            fields: {
+              required_amount: '99.00000000',
+              available_amount: '0',
+              deposit_amount: '99.00',
+              currency: 'USD',
+            },
+          },
+        });
+      }
+      if (path === '/deposits/options/') return { results: [] };
+      return { count: 0, next: null, previous: null, results: [] };
+    });
+    renderWithProviders(
+      <Routes>
+        <Route path="/" element={<PlansPage />} />
+        <Route path="/user/deposit" element={<DepositPage />} />
+      </Routes>,
+    );
+
+    await screen.findByRole('heading', { name: 'Google Pro' });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Buy plan' })[0]);
+    fireEvent.click(await screen.findByRole('button', { name: 'Confirm and pay' }));
+
+    expect(await screen.findByRole('heading', { name: 'Deposit funds' })).toBeInTheDocument();
+    expect(purchasePayload?.use_deposited_balance).toBe(false);
+    expect(screen.getByText(/You chose not to use your deposited wallet balance.*full plan price of \$99/)).toBeInTheDocument();
+    expect(screen.getByLabelText('Deposit amount (USD)')).toHaveValue('99.00');
   });
 
   it('shows billing period, remaining validity, and daily usage on the dashboard', async () => {
@@ -272,7 +362,7 @@ describe('plan billing and current subscription UI', () => {
 });
 
 describe('authentication and settings navigation', () => {
-  it('shows login and registration actions for a logged-out homepage', async () => {
+  it('shows login actions for a logged-out homepage', async () => {
     mocks.useAuth.mockReturnValue({
       user: null,
       isLoading: false,
@@ -283,27 +373,36 @@ describe('authentication and settings navigation', () => {
     renderWithProviders(
       <Routes>
         <Route element={<PublicLayout />}>
-          <Route path="/" element={<div>Home content</div>} />
+          <Route path="/" element={<HomePage />} />
         </Route>
       </Routes>,
     );
 
-    expect(screen.getByRole('link', { name: 'Login' })).toHaveAttribute('href', '/user/login');
-    expect(screen.getByRole('link', { name: 'Get Started' })).toHaveAttribute('href', '/user/register');
+    await screen.findByRole('heading', { name: /Advertising and Publisher Tools by Adsenze/ });
+    expect(screen.getAllByRole('link', { name: 'Login' })).toHaveLength(2);
+    screen.getAllByRole('link', { name: 'Login' }).forEach((link) => {
+      expect(link).toHaveAttribute('href', '/user/login');
+    });
+    expect(screen.getAllByRole('link', { name: 'Get Started' }).some((link) => (
+      link.getAttribute('href') === '/plans'
+    ))).toBe(true);
   });
 
-  it('uses the dashboard destination for authenticated homepage actions', async () => {
+  it('replaces the homepage login action with the dashboard for authenticated users', async () => {
     renderWithProviders(
       <Routes>
         <Route element={<PublicLayout />}>
-          <Route path="/" element={<div>Home content</div>} />
+          <Route path="/" element={<HomePage />} />
         </Route>
       </Routes>,
     );
 
+    await screen.findByRole('heading', { name: /Advertising and Publisher Tools by Adsenze/ });
     expect(screen.queryByRole('link', { name: 'Login' })).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Dashboard' })).toHaveAttribute('href', '/user/dashboard');
-    expect(screen.getByRole('link', { name: 'Open Dashboard' })).toHaveAttribute('href', '/user/dashboard');
+    const mainNavigation = within(screen.getByRole('navigation', { name: 'Main navigation' }));
+    expect(mainNavigation.getAllByRole('link', { name: /Dashboard/ })).toHaveLength(1);
+    expect(mainNavigation.getByRole('link', { name: 'Open Dashboard' })).toHaveAttribute('href', '/user/dashboard');
+    expect(screen.getAllByRole('link', { name: 'Dashboard' })).toHaveLength(1);
   });
 
   it('marks only the exact nested Deposit History sidebar destination active', async () => {
@@ -359,5 +458,98 @@ describe('authentication and settings navigation', () => {
     fireEvent.change(screen.getByLabelText(/First name/), { target: { value: 'Grace' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save profile' }));
     await waitFor(() => expect(screen.getByText('Profile updated.')).toBeInTheDocument());
+  });
+});
+
+describe('PTC advertisement viewing timer', () => {
+  it('starts on advertiser-link click and recalculates after returning to the tab', async () => {
+    const advertisement = {
+      id: 'ad-1',
+      title: 'Test advertisement',
+      description: 'Visit the advertiser.',
+      destination_url: 'https://example.com/',
+      duration_seconds: 30,
+      budget: '10',
+      currency: 'USD',
+      is_platform_campaign: false,
+      reward_per_view: '0.1',
+      max_impressions: 100,
+      status: 'active',
+      created_at: '2026-01-01T00:00:00Z',
+    };
+    let currentTime = Date.now();
+    let advertiserWindowClosed = false;
+    const nowSpy = vi.spyOn(Date, 'now').mockImplementation(() => currentTime);
+    const advertiserWindow = {
+      get closed() { return advertiserWindowClosed; },
+      opener: window,
+      focus: vi.fn(),
+      close: vi.fn(),
+    } as unknown as Window;
+    const openSpy = vi.spyOn(window, 'open').mockReturnValue(advertiserWindow);
+    vi.stubGlobal('crypto', { randomUUID: () => 'ptc-click-session-key' });
+    mocks.apiRequest.mockImplementation(async (path: string) => {
+      if (path.startsWith('/ptc/advertisements/')) {
+        return { count: 1, next: null, previous: null, results: [advertisement] };
+      }
+      if (path === '/ptc/access/') {
+        return { mode: 'free', daily_limit: null, completed_today: 0, remaining_today: 42, free_views_remaining: 42, requires_plan: false, active_view: false };
+      }
+      if (path === '/ptc/click-sessions/') {
+        return {
+          id: 'click-1',
+          advertisement_id: advertisement.id,
+          claim_token: 'claim-token',
+          started_at: new Date(currentTime).toISOString(),
+          duration_seconds: advertisement.duration_seconds,
+        };
+      }
+      if (path === '/ptc/click-sessions/click-1/cancel/') return { status: 'expired' };
+      return {};
+    });
+
+    try {
+      renderWithProviders(<PtcAdsPage />);
+      fireEvent.click(await screen.findByRole('button', { name: 'View advertisement' }));
+
+      expect(mocks.apiRequest).not.toHaveBeenCalledWith('/ptc/click-sessions/', expect.anything());
+      fireEvent.click(screen.getByRole('button', { name: 'Open advertisement and start timer' }));
+      await waitFor(() => {
+        expect(mocks.apiRequest).toHaveBeenCalledWith('/ptc/click-sessions/', expect.objectContaining({ method: 'POST' }));
+      });
+      expect(screen.getByText('Time remaining: 30s')).toBeInTheDocument();
+
+      fireEvent(window, new Event('blur'));
+      currentTime += 5000;
+      fireEvent(window, new Event('focus'));
+
+      expect(await screen.findByText('Time remaining: 25s')).toBeInTheDocument();
+      expect(screen.getByText(/Return to the advertiser page within/)).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Return to advertiser page' }));
+      currentTime += 5000;
+      expect(screen.getByText('Time remaining: 25s')).toBeInTheDocument();
+      expect(advertiserWindow.focus).toHaveBeenCalled();
+
+      fireEvent(window, new Event('blur'));
+      currentTime += 5000;
+      fireEvent(window, new Event('focus'));
+      expect(screen.getByText('Time remaining: 20s')).toBeInTheDocument();
+
+      currentTime += 5000;
+      fireEvent(window, new Event('focus'));
+      expect(screen.getByText('Time remaining: 20s')).toBeInTheDocument();
+
+      advertiserWindowClosed = true;
+      await waitFor(() => {
+        expect(mocks.apiRequest).toHaveBeenCalledWith(
+          '/ptc/click-sessions/click-1/cancel/',
+          expect.objectContaining({ method: 'POST' }),
+        );
+      });
+      expect(screen.getByText(/advertiser window was closed/)).toBeInTheDocument();
+    } finally {
+      nowSpy.mockRestore();
+      openSpy.mockRestore();
+    }
   });
 });

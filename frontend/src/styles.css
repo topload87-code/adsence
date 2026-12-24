@@ -212,6 +212,9 @@ mark { padding: 0 .04em; color: #050505; background: var(--lime); }
 .plan-card--red li svg { color: #e51612; }
 .plan-purchase-note { margin-top: 18px; }
 .plan-purchase-actions { display: flex; justify-content: flex-end; gap: 10px; }
+.plan-wallet-choice { display: grid; grid-template-columns: auto 1fr; align-items: start; gap: 4px 9px; margin: 16px 0; color: #344356; font-size: 14px; font-weight: 650; }
+.plan-wallet-choice input { width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--blue); }
+.plan-wallet-choice small { grid-column: 2; color: #64748b; font-size: 12px; font-weight: 400; line-height: 1.5; }
 .plan-coupon-entry { display: grid; gap: 8px; margin: 18px 0; }
 .plan-coupon-entry > label { color: #344356; font-size: 13px; font-weight: 650; }
 .plan-coupon-controls { display: flex; gap: 9px; }
@@ -411,6 +414,10 @@ input::placeholder { color: #8993a0; }
 .admin-data-table td small { display: block; margin-top: 4px; color: #738092; font-size: 11px; }
 .admin-data-table td select { min-width: 115px; min-height: 36px; padding: 6px 8px; }
 .admin-data-table td .button { min-height: 34px; padding: 6px 11px; font-size: 12px; }
+.admin-user-balances { display: grid; gap: 4px; min-width: 110px; color: #27394e; font-variant-numeric: tabular-nums; }
+.admin-user-withdrawal-policy { min-width: 190px; }
+.admin-user-wait-days { display: grid; gap: 5px; margin-top: 7px; color: #68778a; font-size: 11px; }
+.admin-user-wait-days input { min-height: 34px; }
 .admin-deposit-verification { display: flex; align-items: flex-start; gap: 7px; margin-bottom: 8px; color: #526174; font-size: 11px; line-height: 1.4; }
 .admin-deposit-verification input { flex: 0 0 auto; width: auto; min-height: 0; margin: 2px 0 0; }
 .admin-pagination { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: #647184; font-size: 13px; }
@@ -792,6 +799,8 @@ input::placeholder { color: #8993a0; }
 .ptc-ad-card strong { color: var(--blue); font-size: 14px; }
 .ptc-ad-card p { margin: 0; color: #687587; font-size: 12px; }
 .ptc-ad-card .button { min-height: 29px; grid-column: 2; grid-row: 2; padding: 4px 12px; font-size: 12px; }
+.ptc-viewing-timer { font-variant-numeric: tabular-nums; }
+.ptc-viewing-timer--warning { color: #b3261e !important; font-weight: 700; }
 .demo-label { color: #8a6040; font-size: 13px; }
 
 /* Modals and utility states */

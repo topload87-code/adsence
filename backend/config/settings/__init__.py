@@ -1,3 +1,1 @@
-"""Default settings for local development; production must use config.settings.production."""
-
-from .development import *  # noqa: F403
+"""Django settings package; select development or production explicitly."""

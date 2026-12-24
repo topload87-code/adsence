@@ -44,6 +44,7 @@ Copy-Item .env.example .env
 | `CORS_ALLOWED_ORIGINS` | Originهای صریح Frontend؛ از `*` استفاده نکنید |
 | `CSRF_TRUSTED_ORIGINS` | Originهای مورداعتماد CSRF، با scheme مانند `https://` |
 | `FRONTEND_BASE_URL` | آدرس عمومی HTTPS برای لینک‌های ایمیل در Production |
+| `VITE_SITE_URL` | دامنهٔ canonical در metadata صفحات و Open Graph هنگام build؛ در Production برابر `https://www.adsenze.site` باشد |
 | `TOTP_ENCRYPTION_KEY`, `DATA_ENCRYPTION_KEY` | کلیدهای مستقل و معتبر Fernet |
 | `EMAIL_*` | تنظیم SMTP و فرستنده ایمیل در Production |
 | `POSTGRES_*` | ساخت کاربر/دیتابیس Compose؛ رمز نمونه را در استقرار عوض کنید |
@@ -74,7 +75,7 @@ docker compose run --rm backend python manage.py createsuperuser
 docker compose up --build -d
 ```
 
-وب‌سایت در `http://localhost:8080/`، داشبورد مدیریتی کاربران staff در `http://localhost:8080/admin/dashboard` و پنل Django در `http://localhost:8080/admin/` در دسترس‌اند. داشبورد مدیریت امکان جست‌وجو و تعلیق/بستن حساب کاربران، پاسخ به تیکت‌ها و انتشار نسخهٔ تازهٔ قیمت پلن را می‌دهد؛ تغییر قیمت، نسخهٔ منتشرشدهٔ قبلی را بازنویسی نمی‌کند. این امکانات با مجوزهای Backend کنترل می‌شوند. Nginx درخواست‌های `/api/`، `/admin/` و `/static/` را به Backend هدایت می‌کند. فایل‌های media در Volume خصوصی نگهداری می‌شوند و عمداً به‌صورت عمومی سرو نمی‌شوند.
+وب‌سایت در `http://localhost:8080/`، داشبورد مدیریتی کاربران staff در `http://localhost:8080/site/dashboard` و پنل Django در `http://localhost:8080/admin/` در دسترس‌اند. مسیر قدیمی `/admin/dashboard` به داشبورد جدید هدایت می‌شود. داشبورد مدیریت امکان جست‌وجوی کاربران، مشاهدهٔ موجودی و پلن فعال، تغییر وضعیت حساب و تعیین مهلت اختصاصی برداشت، پاسخ به تیکت‌ها و انتشار نسخهٔ تازهٔ قیمت پلن را می‌دهد؛ تغییر قیمت، نسخهٔ منتشرشدهٔ قبلی را بازنویسی نمی‌کند. این امکانات با مجوزهای Backend کنترل می‌شوند. Nginx درخواست‌های `/api/`، `/admin/` و `/static/` را به Backend هدایت می‌کند. فایل‌های media در Volume خصوصی نگهداری می‌شوند و عمداً به‌صورت عمومی سرو نمی‌شوند.
 
 فرمان‌های مفید:
 
@@ -176,6 +177,8 @@ docker compose run --rm backend python manage.py check --deploy
 docker compose run --rm backend python manage.py migrate --noinput
 docker compose up -d backend frontend
 ```
+
+Migration `business_rules.0005` seeds the required USD withdrawal rules (minimum `$100`, maximum `$10,000`, fixed fee `$0.25`, and `1%` fee) only when no active rule already exists. Review these starter values against the approved business policy before accepting real withdrawal requests.
 
 Production به PostgreSQL، Redis، HTTPS، دامنه مجاز و کلیدهای واقعی نیاز دارد. `check --deploy` در صورت باقی‌ماندن تنظیمات HSTS زیردامنه و Preload روی صفر دو هشدار می‌دهد؛ فقط وقتی همه زیردامنه‌ها دائماً HTTPS هستند آن‌ها را روی `1` بگذارید. نگه‌داشتن `SANDBOX_ONLY=1` تا زمان دریافت و بررسی مستندات/اعتبارنامه‌های Provider الزامی است. مقادیر مالی، حداقل‌ها، کارمزدها، نرخ کمیسیون و درآمد PTC نیز باید توسط مالک محصول تعیین شوند؛ تنظیم زیرساخت به‌تنهایی مجوز فعال‌سازی پرداخت واقعی نیست.
 

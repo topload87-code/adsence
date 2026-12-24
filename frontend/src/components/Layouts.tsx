@@ -41,7 +41,7 @@ export function PublicLayout() {
   const navigation = isLoading
     ? publicNavigation.filter((item) => item.label !== 'Login')
     : user
-      ? [...publicNavigation.filter((item) => item.label !== 'Login'), { label: 'Dashboard', to: '/user/dashboard' }]
+      ? publicNavigation.filter((item) => item.label !== 'Login')
       : publicNavigation;
   return (
     <div className="public-shell">
@@ -98,9 +98,8 @@ export function PublicFooter() {
         <div className="footer-about">
           <Brand />
           <p>
-            Introducing Adsenze, a trusted Pay-to-Click (PTC) platform designed to reward users for
-            their attention. By viewing verified advertisements, users can earn in a transparent
-            environment.
+            Adsenze provides pay-to-click campaign and publisher account tools. Campaign
+            availability, eligibility, and rewards follow published terms.
           </p>
         </div>
         <div className="footer-column">
@@ -116,10 +115,9 @@ export function PublicFooter() {
           <Link to="/policy/privacy-policy">Privacy Policy</Link>
         </div>
         <div className="footer-column footer-contact">
-          <h2>Contact Info</h2>
-          <span>1600 Amphitheatre Parkway, Mountain View, CA, 94043</span>
-          <a href="tel:+498006279909">+49 800 6279909</a>
-          <a href="mailto:Adsenze@Google.com">Adsenze@Google.com</a>
+          <h2>Support</h2>
+          <span>For questions about your account or the platform, use the contact form.</span>
+          <Link to="/contact">Contact Adsenze</Link>
         </div>
       </div>
       <div className="footer-copyright">
@@ -172,7 +170,7 @@ const dashboardNavigation: NavItem[] = [
     ],
   },
   { label: 'Transactions', icon: HandCoins, to: '/user/transactions' },
-  { label: 'Admin dashboard', icon: ShieldCheck, to: '/admin/dashboard' },
+  { label: 'Admin dashboard', icon: ShieldCheck, to: '/site/dashboard' },
   {
     label: 'Help & Support',
     icon: CircleHelp,
@@ -185,7 +183,7 @@ const dashboardNavigation: NavItem[] = [
 
 const pageTitles: Record<string, string> = {
   '/user/dashboard': 'Dashboard',
-  '/admin/dashboard': 'Admin Dashboard',
+  '/site/dashboard': 'Admin Dashboard',
   '/user/deposit': 'Deposit Methods',
   '/user/deposit/history': 'Deposit History',
   '/user/withdraw': 'Withdraw Money',
@@ -254,7 +252,7 @@ export function DashboardLayout() {
       <aside className="dashboard-sidebar">
         <div className="dashboard-brand"><Brand /></div>
         <nav className="dashboard-nav" aria-label="Account navigation">
-          {dashboardNavigation.filter((item) => item.to !== '/admin/dashboard' || auth.user?.is_staff).map((item) => {
+          {dashboardNavigation.filter((item) => item.to !== '/site/dashboard' || auth.user?.is_staff).map((item) => {
             const Icon = item.icon;
             const childActive = item.children?.some((child) => child.to === location.pathname) ?? false;
             const open = expanded.includes(item.label) || childActive;
